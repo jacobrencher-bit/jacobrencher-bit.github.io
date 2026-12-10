@@ -83,70 +83,119 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title"><h1 class="title">Best Hikes</h1></div></header>
+<h2>1. Introduction</h2>
+<h2>2. Model Specification &amp; Interaction Analysis</h2>
+<pre><code class="language-r">library(httr2)
+library(tidyverse)
+library(ggplot2)
+library(emmeans)
+library(jsonlite)
+library(units)
 
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">Best Hikes</h1>
-</div>
+# Load the Data and Check for NAs
+all_trails &lt;- fromJSON(&quot;all_trails.json&quot;)
+sum(is.na(all_trails))
 
+# Convert the units to American units
+all_trails &lt;- all_trails %&gt;%
+  mutate(length_miles = length_meters / 1609.344) %&gt;%
+  mutate(elevation_gain_feet = elevation_gain_meters * 3.28084)
 
+# Convert chr variables to fct
+all_trails &lt;- all_trails %&gt;%
+  mutate(
+    park_name = factor(park_name),
+    route_type = factor(route_type),
+    has_views = factor(has_views),
+    has_waterfall = factor(has_waterfall),
+    has_wildlife = factor(has_wildlife)
+  )
 
-<div class="quarto-title-meta">
+# Fitting a Model
+trails_model &lt;- lm(average_rating ~ park_name + difficulty_rating + route_type * has_views + has_waterfall + has_wildlife + length_miles, data = all_trails)
+</code></pre>
+<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn't have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
+<h2>3. Decoding the Model</h2>
+<h4>Testing the variable Route Type with Has Views</h4>
+<pre><code class="language-r">car::Anova(trails_model)
+</code></pre>
+<p>At an alpha level of .05, the interaction between route type and views is statistically significant with all other variables remaining constant(p value: 0.049). Therefore we are going to keep the variable of route type and has views.</p>
+<h4>Which route type is better: loop or out and back</h4>
+<pre><code class="language-r">emmeans(
+  trails_model,
+  specs = pairwise ~ route_type,
+  adjust = &quot;tukey&quot;
+)
+</code></pre>
+<p><ce><b1> = 0.05
+Loop - out and back = 0.148.
+P value = 0.026
+Adjustment used: Tukey</p>
+<p>Hikers typically rate hikes with a loop layout 0.148 points higher than out and back layouts. This is statistically significant at the 0.05 level.</p>
+<h4>Adding the difference of waterfalls, wildlife, and views</h4>
+<pre><code class="language-r">waterfall_effect &lt;- pairs(
+  emmeans(trails_model, ~ has_waterfall),
+  reverse = TRUE
+)
+summary(waterfall_effect, infer = c(TRUE, TRUE))
 
-    
-  
-    
-  </div>
-  
+wildlife_effect &lt;- pairs(
+  emmeans(trails_model, ~ has_wildlife),
+  reverse = TRUE
+)
+summary(wildlife_effect, infer = c(TRUE, TRUE))
 
+view_effect_by_route &lt;- pairs(
+  emmeans(trails_model, ~ has_views | route_type),
+  reverse = TRUE
+)
+summary(view_effect_by_route, infer = c(TRUE, TRUE))
+</code></pre>
+<p>Having a waterfall increases rating by approximately 0.21 rating points holding all else constant.</p>
+<p>Wildlife sighting increases rating by approximately 0.124 rating points holding all else constant.</p>
+<p>Views increase ratings by approximately 0.0113 for loop hikes, 0.2286 for out and back hikes, and decreases ratings by approximately -0.2131 rating points holding all else constant.</p>
+<p>Of these landmarks, it appears that having a waterfall has the greatest effect holding all else constant. It is possible that out and back hikes have a slightly higher effect if they have views, but overall between waterfall, wildlife and views, waterfall is the most valuable with an approximate change of 0.21</p>
+<h2>4. Leveling the Playing Field: Adjusted Park Leaderboards</h2>
+<pre><code class="language-r">park_emm &lt;- emmeans(trails_model, ~ park_name)
 
-</header>
+# Ranked table
+park_ranking &lt;- as.data.frame(
+  summary(park_emm, infer = c(TRUE, TRUE))
+) %&gt;%
+  arrange(desc(emmean)) %&gt;%
+  mutate(rank = row_number()) %&gt;%
+  select(rank, park_name, emmean, lower.CL, upper.CL)
 
-
-<section id="introduction" class="level2">
-<h2 class="anchored" data-anchor-id="introduction">1. Introduction</h2>
-</section>
-<section id="model-specification-interaction-analysis" class="level2">
-<h2 class="anchored" data-anchor-id="model-specification-interaction-analysis">2. Model Specification &amp; Interaction Analysis</h2>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(httr2)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(emmeans)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(jsonlite)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(units)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> <span class="fu">fromJSON</span>(<span class="st">"all_trails.json"</span>)</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert the units to American units</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> all_trails <span class="sc">%&gt;%</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">length_miles =</span> length_meters <span class="sc">/</span> <span class="fl">1609.344</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">elevation_gain_feet =</span> elevation_gain_meters <span class="sc">*</span> <span class="fl">0.3048</span>)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert chr variables to fct</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> all_trails <span class="sc">%&gt;%</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">park_name =</span> <span class="fu">factor</span>(park_name),</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">route_type =</span> <span class="fu">factor</span>(route_type),</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_views =</span> <span class="fu">factor</span>(has_views),</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_waterfall =</span> <span class="fu">factor</span>(has_waterfall),</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_wildlife =</span> <span class="fu">factor</span>(has_wildlife)</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Fitting a Model</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="fu">lm</span>(average_rating <span class="sc">~</span> park_name <span class="sc">+</span> difficulty_rating <span class="sc">+</span> route_type <span class="sc">*</span> has_views <span class="sc">+</span> has_waterfall <span class="sc">+</span> has_wildlife <span class="sc">+</span> length_miles, <span class="at">data =</span> all_trails)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn’t have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
-</section>
-<section id="decoding-the-model" class="level2">
-<h2 class="anchored" data-anchor-id="decoding-the-model">3. Decoding the Model</h2>
-</section>
-<section id="leveling-the-playing-field-adjusted-park-leaderboards" class="level2">
-<h2 class="anchored" data-anchor-id="leveling-the-playing-field-adjusted-park-leaderboards">4. Leveling the Playing Field: Adjusted Park Leaderboards</h2>
-</section>
-<section id="auditing-the-machinery-assumption-testing" class="level2">
-<h2 class="anchored" data-anchor-id="auditing-the-machinery-assumption-testing">5. Auditing the Machinery (Assumption Testing)</h2>
-</section>
+park_ranking
+</code></pre>
+<p>So after adjusting for all other factors as to compare all National Parks on equal footing, we find that Fort Pickens National Park is the gold standard of National Park trail experience.</p>
+<h2>5. Auditing the Machinery (Assumption Testing)</h2>
+<p>Linearity: Linearity may not be met. There is a large gathering around 0 with an extremely large variance in a small width of observations. This makes linearity very hard to prove. Therefore we need to proceed with caution</p>
+<pre><code class="language-r">car::avPlots(
+  trails_model,
+  terms = ~ difficulty_rating + length_miles,
+  id = FALSE,
+  pch = 16,
+  cex = 0.5
+)
+</code></pre>
+<p>Independence: Independence may not be met because hikes within a park may be very similar to other hikes in the park. There may be unmeasured variables in the parks that could predict the rating well such as trees, or temperature. Therefore we proceed with caution.</p>
+<p>Normality: The graph appears to be generally normal, except for a small uptick far to the left. Normality is likely met.</p>
+<pre><code class="language-r">trails_augmented &lt;- broom::augment(trails_model)
+ggplot(trails_model, aes(x=.resid)) +
+  geom_histogram()
+</code></pre>
+<p>Equal Variance: There is generally very similar variance from top to bottom, however, there are some significant outliers here and many small clear linear patterns. So we will need to proceed with caution.</p>
+<pre><code class="language-r">broom::augment(trails_model)
+ggplot(trails_model, aes(x=.fitted, y=.resid)) +
+  geom_point() +
+  labs(
+    title = &quot;Residuals vs Fitted Ratings&quot;,
+    x = &quot;Fitted rating&quot;,
+    y = &quot;Residual&quot;
+  )
+</code></pre>
 
 </main>
 <!-- /main column -->
