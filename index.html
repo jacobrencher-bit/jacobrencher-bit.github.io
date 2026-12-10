@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1015">
+  <meta name="description" content="A personal portfolio of data projects, skills, and curiosities.">
+  <title>Jacob Rencher — Portfolio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fbfaf7;
+      --panel: #ffffff;
+      --panel-2: #f2f0e9;
+      --line: #e4dfd2;
+      --text: #152942;
+      --muted: #687688;
+      --cyan: #173b62;
+      --lime: #bd922f;
+      --pink: #a96440;
+      --radius: 18px;
+      --sidebar: 260px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 30px; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.65 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; }
+    .shell { min-height: 100vh; }
+    .sidebar {
+      width: 100%; position: sticky; top: 0; z-index: 5;
+      display: grid; grid-template-columns: 1fr auto; align-items: center;
+      gap: 24px; padding: 14px clamp(22px, 5vw, 70px);
+      background: #fbfaf7f2; border-bottom: 1px solid var(--line); backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin: 0; flex: 0 0 auto; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; color: #ffffff; background: var(--cyan); font-weight: 900; font-size: 20px; }
+    .brand-name { font-size: clamp(16px, 1.55vw, 20px); font-weight: 800; letter-spacing: -.045em; }
+    .brand-role { display: block; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+    .nav-label { display: none; }
+    nav { display: flex; align-items: center; gap: 7px; }
+    .nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 12px; color: #526476; text-decoration: none; font-weight: 650; transition: .2s ease; }
+    .nav-link:hover, .nav-link.active { color: var(--text); background: var(--panel-2); }
+    .nav-link.active { box-shadow: inset 0 -2px var(--lime); }
+    .nav-icon { width: 21px; color: var(--cyan); text-align: center; font-size: 17px; }
+    .side-bottom { display: none; }
+    .availability { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; padding: 15px 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c7f36b80; }
+    .socials { display: flex; gap: 9px; padding: 0 12px 10px; }
+    .socials a { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; }
+    .socials a:hover { color: var(--cyan); border-color: var(--cyan); }
+    main { margin: 0 auto; max-width: 1180px; padding: 44px clamp(24px, 6vw, 86px) 80px; }
+    .topline { display: flex; justify-content: flex-end; margin-bottom: 35px; }
+    .topline a { color: var(--muted); text-decoration: none; font-size: 13px; }
+    .topline a:hover { color: var(--cyan); }
+    .hero { min-height: 440px; display: flex; align-items: center; position: relative; overflow: hidden; }
+    .hero::after { content: ""; position: absolute; width: 340px; height: 340px; right: -42px; top: 38px; border-radius: 50%; background: radial-gradient(circle, #bd922f24 0, #bd922f08 48%, transparent 70%); pointer-events: none; }
+    .hero-layout { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; gap: clamp(28px, 5vw, 72px); }
+    .portrait-frame { width: 270px; height: 270px; justify-self: center; overflow: hidden; border-radius: 50%; padding: 7px; background: linear-gradient(140deg, var(--lime), #e8d49b 48%, var(--cyan)); box-shadow: 0 16px 36px #1529421c; }
+    .portrait-frame img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 0% 28%; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--cyan); font-weight: 750; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { font-size: clamp(48px, 7vw, 82px); line-height: 1.02; letter-spacing: -.065em; margin: 18px 0; max-width: 780px; }
+    .hero-copy { margin-left: 0; margin-right: auto; }
+    .hero-layout > div:first-child { text-align: left; }
+    .actions { justify-content: flex-start; }
+    .accent { color: var(--cyan); }
+    .hero-copy { color: #5f6f80; max-width: 610px; font-size: 18px; margin: 0 0 28px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 12px 17px; border-radius: 12px; text-decoration: none; font-weight: 750; transition: transform .2s ease, background .2s ease; }
+    .button:hover { transform: translateY(-2px); }
+    .button.primary { background: var(--lime); color: #152942; box-shadow: 0 6px 18px #bd922f30; }
+    .button.secondary { border: 1px solid #34444e; color: var(--text); }
+    .button.secondary:hover { border-color: var(--cyan); }
+    section { padding: 68px 0 20px; }
+    .section-head { margin-bottom: 28px; }
+    .section-kicker { color: var(--lime); font-size: 12px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    h2 { font-size: clamp(30px, 4vw, 43px); line-height: 1.1; letter-spacing: -.045em; margin: 8px 0 10px; }
+    .section-intro { color: var(--muted); max-width: 650px; margin: 0; }
+    .about-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 22px; }
+    .card { background: linear-gradient(145deg, #ffffff, #f8f7f3); border: 1px solid var(--line); border-radius: var(--radius); padding: 25px; }
+    .card p { color: #5f6f80; margin: 0 0 14px; }
+    .card p:last-child { margin-bottom: 0; }
+    .contact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .contact-card { min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
+    .contact-card:hover { transform: translateY(-3px); border-color: var(--lime); }
+    .contact-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 17px; background: #f4ead1; color: #173b62; font-size: 22px; font-weight: 850; letter-spacing: -.06em; }
+    .contact-label { color: #173b62; font-size: 15px; font-weight: 750; }
+    .contact-card strong, .contact-card .contact-detail { color: var(--muted); font-size: 12px; font-weight: 550; overflow-wrap: anywhere; }
+    .contact-arrow { display: none; }
+    .mini-title { color: var(--text); font-weight: 750; margin: 0 0 15px; }
+    .facts { display: grid; gap: 13px; }
+    .fact { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 14px; }
+    .fact:last-child { border: 0; padding: 0; }
+    .fact span:first-child { color: var(--muted); }
+    .fact span:last-child { text-align: right; font-weight: 650; }
+    .skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .skill-card { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; padding: 19px; box-shadow: 0 5px 18px #15294208; }
+    .skill-card .symbol { font-size: 21px; color: var(--cyan); }
+    .skill-card h3 { font-size: 15px; margin: 8px 0 6px; }
+    .skill-card p { color: var(--muted); font-size: 13px; margin: 0; }
+    .project-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .project-visual { height: 126px; position: relative; overflow: hidden; border: 1px solid #e7dfcc; border-radius: 13px; margin: -4px -4px 18px; background: linear-gradient(135deg, #f6f2e7, #e9eef0 65%, #dce9e8); }
+    .project-visual::before, .project-visual::after { content: ""; position: absolute; inset: auto -5% -54% -5%; height: 110%; border-radius: 50% 50% 0 0; transform: rotate(-7deg); }
+    .project-visual::before { background: #173b62; opacity: .92; }
+    .project-visual::after { inset: auto -4% -72% 38%; height: 130%; background: #bd922f; opacity: .9; transform: rotate(11deg); }
+    .visual-label { position: absolute; z-index: 1; left: 16px; top: 14px; color: #173b62; font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .visual-sun { position: absolute; z-index: 1; width: 34px; height: 34px; top: 17px; right: 20px; border-radius: 50%; background: #bd922f; box-shadow: 0 0 0 8px #bd922f22; }
+    .visual-chart { position: absolute; z-index: 2; right: 17px; bottom: 13px; display: flex; align-items: end; gap: 5px; height: 44px; }
+    .visual-chart i { display: block; width: 8px; border-radius: 4px 4px 1px 1px; background: #fff; opacity: .88; }
+    .visual-chart i:nth-child(1) { height: 20px; }.visual-chart i:nth-child(2) { height: 31px; }.visual-chart i:nth-child(3) { height: 25px; }.visual-chart i:nth-child(4) { height: 40px; }.visual-chart i:nth-child(5) { height: 34px; }
+    .project-card { display: flex; flex-direction: column; min-height: 245px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: 0 5px 18px #15294208; transition: transform .2s ease, border-color .2s ease; }
+    .project-card:hover { transform: translateY(-4px); border-color: #46616c; }
+    .project-top { display: flex; justify-content: space-between; align-items: center; }
+    .project-type { color: var(--lime); font-size: 11px; letter-spacing: .12em; font-weight: 800; text-transform: uppercase; }
+    .project-arrow { color: var(--cyan); font-size: 20px; }
+    .project-card h3 { margin: 17px 0 7px; font-size: 20px; letter-spacing: -.02em; }
+    .project-card p { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+    .tag { border: 1px solid #e4dfd2; color: #566678; background: #fbfaf7; border-radius: 999px; padding: 4px 9px; font-size: 11px; }
+    .project-link { margin-top: 16px; color: var(--cyan); font-size: 13px; font-weight: 750; text-decoration: none; }
+    .project-link:hover { color: var(--lime); }
+    footer { border-top: 1px solid var(--line); margin-top: 76px; padding-top: 22px; color: #687688; font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .mobile-bar { display: none; }
+    @media (max-width: 850px) {
+      main { padding-left: 34px; padding-right: 34px; }
+      .skill-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 650px) {
+      .sidebar { position: sticky; top: 0; width: 100%; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); gap: 8px; grid-template-columns: 1fr; }
+      .brand { margin: 0; }
+      .brand-mark { width: 36px; height: 36px; }
+      .nav-label, .side-bottom { display: none; }
+      nav { display: flex; gap: 5px; overflow-x: auto; margin-top: 0; padding-bottom: 2px; }
+      .nav-link { flex: 0 0 auto; padding: 7px 10px; font-size: 12px; gap: 7px; }
+      .nav-icon { font-size: 14px; width: auto; }
+      .nav-link.active { box-shadow: inset 0 -2px var(--cyan); }
+      main { margin: 0; padding: 22px 20px 56px; }
+      .topline { display: none; }
+      .hero { min-height: 430px; }
+      .hero-layout { grid-template-columns: 1fr; gap: 26px; }
+      .portrait-frame { grid-row: 1; width: 190px; height: 190px; }
+      .hero-copy { font-size: 16px; }
+      section { padding-top: 50px; }
+      .about-grid, .project-grid { grid-template-columns: 1fr; }
+      .contact-grid { grid-template-columns: 1fr; }
+      .skill-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .skill-card { padding: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Portfolio navigation">
+      <a class="brand" href="#home" aria-label="Jacob Rencher home">
+        <span class="brand-mark">J</span>
+        <span class="brand-name">JACOB RENCHER<span class="brand-role">Portfolio · 2026</span></span>
+      </a>
+      <p class="nav-label">Navigate</p>
+      <nav>
+        <a class="nav-link active" href="#home"><span class="nav-icon">⌂</span>Home</a>
+        <a class="nav-link" href="#projects"><span class="nav-icon">▤</span>Projects</a>
+        <a class="nav-link" href="#about"><span class="nav-icon">◉</span>About me</a>
+        <a class="nav-link" href="#skills"><span class="nav-icon">✳</span>Skills</a>
+        <a class="nav-link" href="#contact"><span class="nav-icon">✉</span>Contact</a>
+      </nav>
+      <div class="side-bottom">
+        <div class="availability"><span class="dot"></span>Open to opportunities</div>
+        <div class="socials">
+          <a href="https://github.com/jacobrencher-bit" aria-label="GitHub profile">GH</a>
+          <a href="https://www.linkedin.com/in/jacob-rencher-9b2436312" aria-label="LinkedIn profile">in</a>
+          <a href="mailto:jacobrencher@gmail.com" aria-label="Email">@</a>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topline"><a href="#contact">Let’s connect <span aria-hidden="true">↗</span></a></div>
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="hero-layout">
+          <div>
+            <div class="eyebrow"><span class="dot"></span> BYU · Data Analytics</div>
+            <h1 id="hero-title">Jacob Rencher</h1>
+            <p class="hero-copy">I’m a BYU undergraduate studying Data Analytics. I’m learning to turn good questions and real-world data into clear, useful insights.</p>
+            <div class="actions">
+              <a class="button primary" href="#projects">Explore my projects <span aria-hidden="true">↓</span></a>
+              <a class="button secondary" href="#about">More about me <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="portrait-frame"><img src="jacob-rencher.jpg" alt="Jacob Rencher smiling" fetchpriority="high"></div>
+        </div>
+      </section>
+
+      <section id="projects" aria-labelledby="projects-title">
+        <div class="section-head">
+          <span class="section-kicker">Selected work</span>
+          <h2 id="projects-title">Projects</h2>
+          <p class="section-intro">A few examples of questions I’ve explored and things I’ve built. Replace these cards with your work.</p>
+        </div>
+        <div class="project-grid">
+          <article class="project-card">
+            <div class="project-visual" aria-label="Illustrative mountain and chart artwork for the Best Hikes project">
+              <span class="visual-label">Data story · outdoors</span><span class="visual-sun" aria-hidden="true"></span>
+              <span class="visual-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="project-top"><span class="project-type">Statistics · R</span><span class="project-arrow">↗</span></div>
+            <h3>Best Hikes</h3>
+            <p>Exploring how trail features relate to ratings, and comparing parks using a multiple regression model.</p>
+            <div class="tags"><span class="tag">R</span><span class="tag">Quarto</span><span class="tag">Regression</span></div>
+            <span class="project-link">Project in progress</span>
+          </article>
+        </div>
+      </section>
+
+      <section id="about" aria-labelledby="about-title">
+        <div class="section-head">
+          <span class="section-kicker">A little context</span>
+          <h2 id="about-title">About me</h2>
+          <p class="section-intro">A little about what I’m studying, what keeps me moving, and the experiences that shape how I work.</p>
+        </div>
+        <div class="about-grid">
+          <article class="card">
+            <h3 class="mini-title">The short version</h3>
+            <p>I’m a BYU undergraduate studying Data Analytics, and I’ve been fascinated by data for years. I enjoy finding patterns, asking thoughtful questions, and learning how analysis can help people make better decisions.</p>
+            <p>Outside the classroom, I play on the BYU racquetball team and enjoy living an active, happy life. I also served a mission in Philadelphia, Pennsylvania—an experience that shaped how I connect with people and approach new challenges.</p>
+          </article>
+          <aside class="card" aria-label="Quick facts">
+            <h3 class="mini-title">Quick facts</h3>
+            <div class="facts">
+              <div class="fact"><span>School</span><span>Brigham Young University</span></div>
+              <div class="fact"><span>Studying</span><span>Data Analytics</span></div>
+              <div class="fact"><span>Team</span><span>BYU Racquetball</span></div>
+              <div class="fact"><span>Currently learning</span><span>R and data analysis</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="skills" aria-labelledby="skills-title">
+        <div class="section-head">
+          <span class="section-kicker">What I bring</span>
+          <h2 id="skills-title">Skills</h2>
+          <p class="section-intro">Skills I’m developing through coursework, projects, teamwork, and practice.</p>
+        </div>
+        <div class="skill-grid">
+          <article class="skill-card"><span class="symbol">⌘</span><h3>R (developing)</h3><p>Data wrangling · visualization · statistical analysis</p></article>
+          <article class="skill-card"><span class="symbol">▥</span><h3>Data communication</h3><p>Explaining findings · clear writing · presentations</p></article>
+          <article class="skill-card"><span class="symbol">◈</span><h3>Analytics workflow</h3><p>Asking questions · exploring data · interpreting results</p></article>
+          <article class="skill-card"><span class="symbol">✳</span><h3>Problem solving</h3><p>Curiosity · careful reasoning · learning by doing</p></article>
+          <article class="skill-card"><span class="symbol">◎</span><h3>Teamwork</h3><p>Collaboration · discipline · supporting a team</p></article>
+          <article class="skill-card"><span class="symbol">↗</span><h3>Building next</h3><p>Quarto · GitHub · polished data projects</p></article>
+        </div>
+      </section>
+
+      <section id="contact" aria-labelledby="contact-title">
+        <div class="section-head">
+          <span class="section-kicker">Get in touch</span>
+          <h2 id="contact-title">Contact</h2>
+          <p class="section-intro">I’d be glad to connect about data analytics, projects, or future opportunities.</p>
+        </div>
+        <div class="contact-grid">
+          <a class="card contact-card" href="https://mail.google.com/mail/?view=cm&amp;to=jacobrencher%40gmail.com" target="_blank" rel="noreferrer">
+            <span class="contact-icon" aria-hidden="true">✉</span>
+            <span class="contact-label">jacobrencher@gmail.com</span>
+            <span class="contact-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="card contact-card" href="https://www.linkedin.com/in/jacob-rencher-9b2436312" target="_blank" rel="noreferrer">
+            <span class="contact-icon" aria-hidden="true">in</span>
+            <span class="contact-label">LinkedIn</span>
+            <span class="contact-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="card contact-card" href="https://github.com/jacobrencher-bit" target="_blank" rel="noreferrer">
+            <span class="contact-icon" aria-hidden="true">GH</span>
+            <span class="contact-label">GitHub</span>
+            <span class="contact-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+
+      <footer><span>© <span id="year">2026</span> Jacob Rencher</span><span>Built with curiosity <span class="accent">✳</span></span></footer>
+    </main>
+  </div>
+  <script>
+    const links = [...document.querySelectorAll('.nav-link')];
+    const sections = links.map(link => document.querySelector(link.getAttribute('href')));
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        links.forEach(link => link.classList.toggle('active', link.hash === `#${entry.target.id}`));
+      });
+    }, { rootMargin: '-25% 0px -60% 0px' });
+    sections.forEach(section => section && observer.observe(section));
+    document.querySelector('#year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
