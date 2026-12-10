@@ -1,0 +1,153 @@
+---
+title: "Untitled"
+format: html
+---
+
+## 1. Introduction
+
+## 2. Model Specification & Interaction Analysis
+
+```{r}
+#| output: false
+library(httr2)
+library(tidyverse)
+library(ggplot2)
+library(emmeans)
+library(jsonlite)
+library(units)
+
+# Load the Data and Check for NAs
+all_trails <- fromJSON("all_trails.json")
+sum(is.na(all_trails))
+
+# Convert the units to American units
+all_trails <- all_trails %>%
+  mutate(length_miles = length_meters / 1609.344) %>%
+  mutate(elevation_gain_feet = elevation_gain_meters * 3.28084)
+
+# Convert chr variables to fct
+all_trails <- all_trails %>%
+  mutate(
+    park_name = factor(park_name),
+    route_type = factor(route_type),
+    has_views = factor(has_views),
+    has_waterfall = factor(has_waterfall),
+    has_wildlife = factor(has_wildlife)
+  )
+
+# Fitting a Model
+trails_model <- lm(average_rating ~ park_name + difficulty_rating + route_type * has_views + has_waterfall + has_wildlife + length_miles, data = all_trails)
+```
+
+I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn't have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.
+
+## 3. Decoding the Model
+
+#### Testing the variable Route Type with Has Views
+```{r}
+car::Anova(trails_model)
+```
+
+At an alpha level of .05, the interaction between route type and views is statistically significant with all other variables remaining constant(p value: 0.049). Therefore we are going to keep the variable of route type and has views. 
+
+#### Which route type is better: loop or out and back
+
+```{r}
+emmeans(
+  trails_model,
+  specs = pairwise ~ route_type,
+  adjust = "tukey"
+)
+```
+
+$\alpha = 0.05$
+Loop - out and back = 0.148. 
+P value = 0.026
+Adjustment used: Tukey
+
+Hikers typically rate hikes with a loop layout 0.148 points higher than out and back layouts. This is statistically significant at the 0.05 level. 
+
+#### Adding the difference of waterfalls, wildlife, and views
+
+```{r}
+waterfall_effect <- pairs(
+  emmeans(trails_model, ~ has_waterfall),
+  reverse = TRUE
+)
+summary(waterfall_effect, infer = c(TRUE, TRUE))
+
+wildlife_effect <- pairs(
+  emmeans(trails_model, ~ has_wildlife),
+  reverse = TRUE
+)
+summary(wildlife_effect, infer = c(TRUE, TRUE))
+
+view_effect_by_route <- pairs(
+  emmeans(trails_model, ~ has_views | route_type),
+  reverse = TRUE
+)
+summary(view_effect_by_route, infer = c(TRUE, TRUE))
+```
+
+Having a waterfall increases rating by approximately 0.21 rating points holding all else constant.
+
+Wildlife sighting increases rating by approximately 0.124 rating points holding all else constant. 
+
+Views increase ratings by approximately 0.0113 for loop hikes, 0.2286 for out and back hikes, and decreases ratings by approximately -0.2131 rating points holding all else constant. 
+
+Of these landmarks, it appears that having a waterfall has the greatest effect holding all else constant. It is possible that out and back hikes have a slightly higher effect if they have views, but overall between waterfall, wildlife and views, waterfall is the most valuable with an approximate change of 0.21
+
+## 4. Leveling the Playing Field: Adjusted Park Leaderboards
+
+```{r}
+park_emm <- emmeans(trails_model, ~ park_name)
+
+# Ranked table
+park_ranking <- as.data.frame(
+  summary(park_emm, infer = c(TRUE, TRUE))
+) %>%
+  arrange(desc(emmean)) %>%
+  mutate(rank = row_number()) %>%
+  select(rank, park_name, emmean, lower.CL, upper.CL)
+
+park_ranking
+```
+
+So after adjusting for all other factors as to compare all National Parks on equal footing, we find that Fort Pickens National Park is the gold standard of National Park trail experience. 
+
+## 5. Auditing the Machinery (Assumption Testing)
+
+Linearity: Linearity may not be met. There is a large gathering around 0 with an extremely large variance in a small width of observations. This makes linearity very hard to prove.
+
+```{r}
+car::avPlots(
+  trails_model,
+  terms = ~ difficulty_rating + length_miles,
+  id = FALSE,
+  pch = 16,
+  cex = 0.5
+)
+```
+
+Independence: Independence may not be met because hikes within a park may be very similar to other hikes in the park. There may be unmeasured variables in the parks that could predict the rating well such as trees, or temperature. Therefore we proceed with caution.
+
+Normality: The graph appears to be generally normal, except for a small uptick far to the left. Normality is likely met.
+
+```{r}
+trails_augmented <- broom::augment(trails_model)
+ggplot(trails_model, aes(x=.resid)) +
+  geom_histogram()
+```
+
+Equal Variance: There is generally very similar variance from top to bottom, however, there are some significant outliers here and many small clear linear patterns. So we will need to proceed with caution.
+
+```{r}
+broom::augment(trails_model)
+ggplot(trails_model, aes(x=.fitted, y=.resid)) +
+  geom_point() +
+  labs(
+    title = "Residuals vs Fitted Ratings",
+    x = "Fitted rating",
+    y = "Residual"
+  )
+```
