@@ -1,297 +1,2823 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Executed R analysis of trail ratings, route features, park rankings, and model assumptions."><title>Best Hikes <e2><80><94> Jacob Rencher</title><style>*{box-sizing:border-box}body{margin:0;background:#fbfaf7;color:#152942;font:16px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.report-header{max-width:1040px;margin:0 auto;padding:34px 28px 10px}.report-header a,.report-footer a{color:#173b62;font-weight:700;text-decoration:none}.eyebrow{color:#9a7628;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:22px 0 8px}h1{font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-.05em;margin:8px 0 18px}main{max-width:1040px;margin:0 auto;padding:0 28px 70px}h2{font-size:clamp(26px,4vw,36px);line-height:1.2;letter-spacing:-.035em;margin:50px 0 14px;padding-bottom:10px;border-bottom:1px solid #e4dfd2}h3{font-size:23px;margin:34px 0 12px}h4{font-size:18px;margin:28px 0 10px}p{margin:12px 0 18px}pre{overflow-x:auto;background:#f1f3f5;border:1px solid #e2e5e8;border-radius:12px;padding:18px 20px;line-height:1.5;font-size:13px;color:#283747}pre code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}table{width:100%;border-collapse:collapse;margin:18px 0 28px;font-size:14px;display:block;overflow-x:auto}th,td{text-align:left;padding:8px 11px;border-bottom:1px solid #e4dfd2;white-space:nowrap}thead th{background:#f2f0e9;color:#152942}img{display:block;max-width:100%;height:auto;margin:22px auto;border-radius:10px}ul,ol{padding-left:26px}.report-footer{max-width:1040px;margin:0 auto;padding:20px 28px 40px;border-top:1px solid #e4dfd2;color:#687688;font-size:13px}@media(max-width:640px){main,.report-header{padding-left:18px;padding-right:18px}.report-header{padding-top:22px}pre{font-size:12px;padding:14px}}</style></head><body><header class="report-header"><a href="index.html#projects"><e2><86><90> Back to portfolio</a><div class="eyebrow">BYU <c2><b7> Data Analytics <c2><b7> R analysis</div><h1>Best Hikes</h1></header><main><h2>1. Introduction</h2>
-<h2>2. Model Specification &amp; Interaction Analysis</h2>
-<pre><code class="language-r">library(httr2)
-library(tidyverse)
-</code></pre>
-<pre><code>## -- Attaching core tidyverse packages ------------------------ tidyverse 2.0.0 --
-## v dplyr     1.2.1     v readr     2.2.0
-## v forcats   1.0.1     v stringr   1.6.0
-## v ggplot2   4.0.3     v tibble    3.3.1
-## v lubridate 1.9.5     v tidyr     1.3.2
-## v purrr     1.2.2     
-## -- Conflicts ------------------------------------------ tidyverse_conflicts() --
-## x dplyr::filter() masks stats::filter()
-## x dplyr::lag()    masks stats::lag()
-## i Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors
-</code></pre>
-<pre><code class="language-r">library(ggplot2)
-library(emmeans)
-</code></pre>
-<pre><code>## Welcome to emmeans.
-## Caution: You lose important information if you filter this package's results.
-## See '? untidy'
-</code></pre>
-<pre><code class="language-r">library(jsonlite)
-</code></pre>
-<pre><code>## 
-## Attaching package: 'jsonlite'
-## 
-## The following object is masked from 'package:purrr':
-## 
-##     flatten
-</code></pre>
-<pre><code class="language-r">library(units)
-</code></pre>
-<pre><code>## udunits database from /Library/Frameworks/R.framework/Versions/4.6/Resources/library/units/share/udunits/udunits2.xml
-</code></pre>
-<pre><code class="language-r"># Load the Data and Check for NAs
-all_trails &lt;- fromJSON(&quot;all_trails.json&quot;)
-sum(is.na(all_trails))
-</code></pre>
-<pre><code>## [1] 0
-</code></pre>
-<pre><code class="language-r"># Convert the units to American units
-all_trails &lt;- all_trails %&gt;%
-  mutate(length_miles = length_meters / 1609.344) %&gt;%
-  mutate(elevation_gain_feet = elevation_gain_meters * 3.28084)
+<!DOCTYPE html>
+<!-- saved from url=(0022)http://localhost:3287/ -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-# Convert chr variables to fct
-all_trails &lt;- all_trails %&gt;%
-  mutate(
-    park_name = factor(park_name),
-    route_type = factor(route_type),
-    has_views = factor(has_views),
-    has_waterfall = factor(has_waterfall),
-    has_wildlife = factor(has_wildlife)
-  )
 
-# Fitting a Model
-trails_model &lt;- lm(average_rating ~ park_name + difficulty_rating + route_type * has_views + has_waterfall + has_wildlife + length_miles, data = all_trails)
-</code></pre>
-<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn’t have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
-<h2>3. Decoding the Model</h2>
-<h4>Testing the variable Route Type with Has Views</h4>
-<pre><code class="language-r">car::Anova(trails_model)
-</code></pre>
-<pre><code>## Anova Table (Type II tests)
-## 
-## Response: average_rating
-##                       Sum Sq   Df F value    Pr(&gt;F)    
-## park_name             109.64   57  2.2730 2.178e-07 ***
-## difficulty_rating      11.02    1 13.0208 0.0003127 ***
-## route_type             13.93    2  8.2311 0.0002718 ***
-## has_views               3.94    1  4.6513 0.0311040 *  
-## has_waterfall          18.09    1 21.3752 3.923e-06 ***
-## has_wildlife            9.79    1 11.5641 0.0006805 ***
-## length_miles           39.49    1 46.6620 1.003e-11 ***
-## route_type:has_views    5.10    2  3.0151 0.0491788 *  
-## Residuals            2747.06 3246                      
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-</code></pre>
-<p>At an alpha level of .05, the interaction between route type and views is statistically significant with all other variables remaining constant(p value: 0.049). Therefore we are going to keep the variable of route type and has views.</p>
-<h4>Which route type is better: loop or out and back</h4>
-<pre><code class="language-r">emmeans(
-  trails_model,
-  specs = pairwise ~ route_type,
-  adjust = &quot;tukey&quot;
-)
-</code></pre>
-<pre><code>## NOTE: Results may be misleading due to involvement in interactions
-</code></pre>
-<pre><code>## $emmeans
-##  route_type     emmean     SE   df lower.CL upper.CL
-##  loop             4.21 0.0619 3246     4.09     4.33
-##  out and back     4.06 0.0577 3246     3.95     4.18
-##  point to point   4.49 0.1230 3246     4.25     4.74
-## 
-## Results are averaged over the levels of: park_name, has_views, has_waterfall, has_wildlife 
-## Confidence level used: 0.95 
-## 
-## $contrasts
-##  contrast                      estimate     SE   df t.ratio p.value
-##  loop - out and back              0.148 0.0573 3246   2.592  0.0260
-##  loop - point to point           -0.284 0.1230 3246  -2.299  0.0560
-##  out and back - point to point   -0.432 0.1210 3246  -3.587  0.0010
-## 
-## Results are averaged over the levels of: park_name, has_views, has_waterfall, has_wildlife 
-## P value adjustment: tukey method for comparing a family of 3 estimates
-</code></pre>
-<p><ce><b1> = 0.05
-Loop - out and back = 0.148.
-P value = 0.026
-Adjustment used: Tukey</p>
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Best Hikes in America</title>
+<style class="anchorjs"></style><style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="./best-hikes_files/clipboard.min.js"></script>
+<script src="./best-hikes_files/quarto.js" type="module"></script>
+<script src="./best-hikes_files/tabsets.js" type="module"></script>
+<script src="./best-hikes_files/popper.min.js"></script>
+<script src="./best-hikes_files/tippy.umd.min.js"></script>
+<script src="./best-hikes_files/anchor.min.js"></script>
+<link href="./best-hikes_files/tippy.css" rel="stylesheet">
+<link href="./best-hikes_files/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="./best-hikes_files/bootstrap.min.js"></script>
+<link href="./best-hikes_files/bootstrap-icons.css" rel="stylesheet">
+<link href="./best-hikes_files/bootstrap-215b371544c282197b31c8aa00ce3677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="./best-hikes_files/polyfill.min.js"></script>
+  <script defer="" src="./best-hikes_files/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<style>.ansi-display{font-family:monospace;white-space:pre-wrap;--ansiBlack: #000000;--ansiRed: #cd3131;--ansiGreen: #00BC00;--ansiYellow: #949800;--ansiBlue: #0451a5;--ansiMagenta: #bc05bc;--ansiCyan: #0598bc;--ansiWhite: #555555;--ansiBrightBlack: #666666;--ansiBrightRed: #cd3131;--ansiBrightGreen: #14CE14;--ansiBrightYellow: #b5ba00;--ansiBrightBlue: #0451a5;--ansiBrightMagenta: #bc05bc;--ansiBrightCyan: #0598bc;--ansiBrightWhite: #a5a5a5}.dark-mode .ansi-display{--ansiBlack: #000000;--ansiRed: #cd3131;--ansiGreen: #0DBC79;--ansiYellow: #e5e510;--ansiBlue: #2472c8;--ansiMagenta: #bc3fbc;--ansiCyan: #11a8cd;--ansiWhite: #e5e5e5;--ansiBrightBlack: #666666;--ansiBrightRed: #f14c4c;--ansiBrightGreen: #23d18b;--ansiBrightYellow: #f5f543;--ansiBrightBlue: #3b8eea;--ansiBrightMagenta: #d670d6;--ansiBrightCyan: #29b8db;--ansiBrightWhite: #e5e5e5}@keyframes ansi-displaly-run-blink{50%{opacity:0}}.fui-FluentProvider h2{border-bottom:none;padding-bottom:0}</style><style id="MJX-sx-styles">:root {
+  --mjx-fg-red: 255, 0, 0;
+  --mjx-fg-green: 0, 255, 0;
+  --mjx-fg-blue: 0, 0, 255;
+  --mjx-fg-yellow: 255, 255, 0;
+  --mjx-fg-cyan: 0, 255, 255;
+  --mjx-fg-magenta: 255, 0, 255;
+  --mjx-fg-white: 255, 255, 255;
+  --mjx-fg-black: 0, 0, 0;
+  --mjx-bg-red: 255, 0, 0;
+  --mjx-bg-green: 0, 255, 0;
+  --mjx-bg-blue: 0, 0, 255;
+  --mjx-bg-yellow: 255, 255, 0;
+  --mjx-bg-cyan: 0, 255, 255;
+  --mjx-bg-magenta: 255, 0, 255;
+  --mjx-bg-white: 255, 255, 255;
+  --mjx-bg-black: 0, 0, 0;
+  --mjx-live-bg-color: white;
+  --mjx-live-shadow-color: #888;
+  --mjx-live-border-color: #CCCCCC;
+  --mjx-bg1-color: rgba(var(--mjx-bg-blue), var(--mjx-bg1-alpha));
+  --mjx-fg1-color: rgba(var(--mjx-fg-black), 1);
+  --mjx-bg2-color: rgba(var(--mjx-bg-red), 1);
+  --mjx-fg2-color: rgba(var(--mjx-fg-black), 1);
+  --mjx-bg1-alpha: 0.2;
+  --mjx-fg1-alpha: 1;
+  --mjx-bg2-alpha: 1;
+  --mjx-fg2-alpha: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mjx-bg-blue: 132, 132, 255;
+      --mjx-bg-white: 0, 0, 0;
+      --mjx-bg-black: 255, 255, 255;
+      --mjx-fg-white: 0, 0, 0;
+      --mjx-fg-black: 255, 255, 255;
+      --mjx-live-bg-color: #222025;
+      --mjx-live-shadow-color: black;
+      --mjx-live-border-color: #7C7C7C;
+      --mjx-bg1-alpha: 0.3;
+      --mjx-fg1-alpha: 1;
+      --mjx-bg2-alpha: 1;
+      --mjx-fg2-alpha: 1;
+  }
+}
+
+.MJX_LiveRegion {
+  position: absolute;
+  top: 0;
+  display: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+  opacity: 1;
+  z-index: 202;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  background-color: var(--mjx-live-bg-color);
+  box-shadow: 0px 5px 20px var(--mjx-live-shadow-color);
+  border: 2px solid var(--mjx-live-border-color);
+}
+
+.MJX_LiveRegion_Show {
+  display: block;
+}
+
+.MJX_LiveRegion > div {
+  color: var(--mjx-fg1-color);
+  background-color: var(--mjx-bg1-color);
+}
+
+mjx-container [data-sre-highlight-1]:not([data-mjx-collapsed], rect) {
+  color: var(--mjx-fg1-color) ! important;
+  fill: var(--mjx-fg1-color) ! important;
+}
+
+mjx-container:not([data-mjx-clone-container]) [data-sre-highlight-1]:not([data-sre-enclosed], rect) {
+  background-color: var(--mjx-bg1-color) ! important;
+}
+
+mjx-container rect[data-sre-highlight-1]:not([data-sre-enclosed]) {
+  fill: var(--mjx-bg1-color) ! important;
+}
+
+mjx-container [data-sre-highlight-2] {
+  color: var(--mjx-fg2-color) ! important;
+  background-color: var(--mjx-bg2-color) ! important;
+  fill: var(--mjx-fg2-color) ! important;
+}
+
+mjx-container rect[data-sre-highlight-2] {
+  fill: var(--mjx-bg2-color) ! important;
+}</style><style id="MJX-rx-styles">.MJX_HoverRegion {
+  display: block;
+  position: absolute;
+  width: max-content;
+  height: auto;
+  padding: 0;
+  opacity: 1;
+  z-index: 202;
+  margin: 0 auto;
+  background-color: white;
+  line-height: 0;
+  box-shadow: 0px 10px 20px #888;
+  border: 2px solid #CCCCCC;
+}
+
+.MJX_HoverRegion > div {
+  overflow: hidden;
+  color: var(--mjx-fg1-color);
+  background-color: var(--mjx-bg1-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .MJX_HoverRegion {
+    background-color: #222025;
+      box-shadow: 0px 5px 20px #000;
+      border: 1px solid #7C7C7C;
+  }
+}
+
+mjx-container[data-mjx-clone-container] {
+  padding: 2px ! important;
+}
+
+mjx-math > mjx-mlabeledtr {
+  display: inline-block;
+  margin-right: .5em ! important;
+}
+
+mjx-math > mjx-mtd {
+  float: right;
+}</style><style id="MJX-ex-styles">.MJX_ToolTip {
+  width: auto;
+  height: auto;
+  opacity: 1;
+  text-align: center;
+  border-radius: 4px;
+  padding: 0;
+  border-bottom: 1px dotted black;
+  position: absolute;
+  display: inline-block;
+  background-color: white;
+  z-index: 202;
+}
+
+.MJX_ToolTip > div {
+  border-radius: inherit;
+  padding: 0 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .MJX_ToolTip {
+    background-color: #222025;
+      box-shadow: 0px 5px 20px #000;
+      border: 1px solid #7C7C7C;
+  }
+}</style><style id="MJX-Menu-styles">.CtxtMenu_Menu {
+  position: absolute;
+  background-color: white;
+  color: black;
+  width: auto;
+  padding: 5px 0px;
+  border: 1px solid #CCCCCC;
+  margin: 0;
+  cursor: default;
+  font: menu;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  float: none;
+  z-index: 1001;
+  border-radius: 5px;
+  box-shadow: 0px 10px 20px #808080;
+}
+.CtxtMenu_MenuItem {
+  padding: 1px 2em;
+  background: transparent;
+}
+.CtxtMenu_MenuArrow {
+  position: absolute;
+  right: 0.5em;
+  padding-top: 0.25em;
+  color: #666666;
+  font-family: null;
+  font-size: 0.75em;
+}
+.CtxtMenu_MenuActive .CtxtMenu_MenuArrow {
+  color: white;
+}
+.CtxtMenu_MenuArrow.CtxtMenu_RTL {
+  left: 0.5em;
+  right: auto;
+}
+.CtxtMenu_MenuCheck {
+  position: absolute;
+  left: 0.7em;
+  font-family: null;
+}
+.CtxtMenu_MenuCheck.CtxtMenu_RTL {
+  right: 0.7em;
+  left: auto;
+}
+.CtxtMenu_MenuRadioCheck {
+  position: absolute;
+  left: 0.7em;
+}
+.CtxtMenu_MenuRadioCheck.CtxtMenu_RTL {
+  right: 0.7em;
+  left: auto;
+}
+.CtxtMenu_MenuInputBox {
+  padding-left: 1em;
+  right: 0.5em;
+  color: #666666;
+  font-family: null;
+}
+.CtxtMenu_MenuInputBox.CtxtMenu_RTL {
+  left: 0.1em;
+}
+.CtxtMenu_MenuComboBox {
+  left: 0.1em;
+  padding-bottom: 0.5em;
+}
+.CtxtMenu_MenuSlider {
+  left: 0.1em;
+}
+.CtxtMenu_SliderValue {
+  position: absolute;
+  right: 0.1em;
+  padding-top: 0.25em;
+  color: #333333;
+  font-size: 0.75em;
+}
+.CtxtMenu_MenuActive .CtxtMenu_SliderValue {
+  color: #DDDDDD;
+}
+.CtxtMenu_SliderBar {
+  outline: none;
+  background: #D3D3D3;
+}
+.CtxtMenu_MenuLabel {
+  padding: 1px 2em 3px 1.33em;
+  font-style: italic;
+}
+.CtxtMenu_MenuRule {
+  border-top: 1px solid #DDDDDD;
+  margin: 4px 3px;
+}
+.CtxtMenu_MenuDisabled {
+  color: #999;
+}
+.CtxtMenu_MenuActive {
+  background-color: #606872;
+  color: white;
+}
+.CtxtMenu_MenuDisabled:focus {
+  background-color: #E8E8E8;
+}
+.CtxtMenu_MenuLabel:focus {
+  background-color: #E8E8E8;
+}
+.CtxtMenu_ContextMenu:focus {
+  outline: none;
+}
+.CtxtMenu_ContextMenu .CtxtMenu_MenuItem:focus {
+  outline: none;
+}
+.CtxtMenu_SelectionMenu {
+  position: relative;
+  float: left;
+  border-bottom: none;
+  box-shadow: none ! important;
+  border-radius: 0px !important;
+}
+.CtxtMenu_SelectionItem {
+  padding-right: 1em;
+}
+.CtxtMenu_Selection {
+  right: 40%;
+  width: 50%;
+}
+.CtxtMenu_SelectionBox {
+  padding: 0em;
+  max-height: 20em;
+  max-width: none;
+  background-color: #FFFFFF;
+}
+.CtxtMenu_SelectionDivider {
+  clear: both;
+  border-top: 2px solid #000000;
+}
+.CtxtMenu_Menu .CtxtMenu_MenuClose {
+  top: -10px;
+  left: -10px;
+}
+@media (prefers-color-scheme: dark) /* menu */ {
+  .CtxtMenu_Menu {
+  color: #E0E0E0;
+  background-color: #242436;
+  box-shadow: 0px 10px 20px #000;
+  border: 1px solid #808080;
+}
+  .CtxtMenu_SliderValue {
+  color: #D0D0D0;
+}
+  .CtxtMenu_MenuDisabled:focus {
+  background-color: #383838;
+}
+  .CtxtMenu_MenuLabel:focus {
+  background-color: #585858;
+}
+  .CtxtMenu_MenuRule {
+  border-top: 1px solid #808080;
+}
+  .CtxtMenu_SelectionDivider {
+  border-top: 2px solid #808080;
+};
+}
+.CtxtMenu_MenuClose {
+  position: absolute;
+  cursor: pointer;
+  display: inline-block;
+  border: 2px solid #AAA;
+  border-radius: 18px;
+  font-family:  "Courier New", Courier;
+  font-size: 24px;
+  color: #F0F0F0;
+}
+.CtxtMenu_MenuClose span {
+  display: block;
+  background-color: #AAA;
+  border: 1.5px solid;
+  border-radius: 18px;
+  line-height: 0;
+  padding: 8px 0 6px;
+}
+.CtxtMenu_MenuClose:hover {
+  color: white !important;
+  border: 2px solid #CCC !important;
+}
+.CtxtMenu_MenuClose:hover span {
+  background-color: #CCC !important;
+}
+.CtxtMenu_MenuClose:hover:focus {
+  outline: none;
+}</style><style id="MJX-CHTML-styles">
+mjx-container[overflow="scroll"][display] {
+  overflow: auto clip;
+  min-width: initial !important;
+}
+
+mjx-container[overflow="truncate"][display] {
+  overflow: hidden clip;
+  min-width: initial !important;
+}
+
+mjx-container[display] {
+  display: block;
+  text-align: center;
+  justify-content: center;
+  margin: .7em 0;
+  padding: .3em 2px;
+}
+
+mjx-container[display][width="full"] {
+  display: flex;
+}
+
+mjx-container[justify="left"] {
+  text-align: left;
+  justify-content: left;
+}
+
+mjx-container[justify="right"] {
+  text-align: right;
+  justify-content: right;
+}
+
+mjx-container[jax="CHTML"] {
+  white-space: nowrap;
+}
+
+mjx-mo > mjx-c, mjx-mi > mjx-c, mjx-mn > mjx-c, mjx-ms > mjx-c, mjx-mtext > mjx-c {
+  clip-path: padding-box polygon(-1em -2px, calc(100% + 1em) -2px, calc(100% + 1em) calc(100% + 2px), -1em calc(100% + 2px));
+}
+
+mjx-stretchy-h {
+  clip-path: padding-box polygon(0 -2px, 100% -2px, 100% calc(100% + 2px), 0 calc(100% + 2px));
+  display: inline-block;
+}
+
+mjx-stretchy-v {
+  clip-path: padding-box polygon(-2px 0, calc(100% + 2px) 0, calc(100% + 2px) 100%, -2px 100%);
+  display: inline-block;
+  text-align: center;
+}
+
+mjx-container [space="1"] {
+  margin-left: .111em;
+}
+
+mjx-container [space="2"] {
+  margin-left: .167em;
+}
+
+mjx-container [space="3"] {
+  margin-left: .222em;
+}
+
+mjx-container [space="4"] {
+  margin-left: .278em;
+}
+
+mjx-container [space="5"] {
+  margin-left: .333em;
+}
+
+mjx-container [rspace="1"] {
+  margin-right: .111em;
+}
+
+mjx-container [rspace="2"] {
+  margin-right: .167em;
+}
+
+mjx-container [rspace="3"] {
+  margin-right: .222em;
+}
+
+mjx-container [rspace="4"] {
+  margin-right: .278em;
+}
+
+mjx-container [rspace="5"] {
+  margin-right: .333em;
+}
+
+mjx-container [size="s"] {
+  font-size: 70.7%;
+}
+
+mjx-container [size="ss"] {
+  font-size: 50%;
+}
+
+mjx-container [size="Tn"] {
+  font-size: 60%;
+}
+
+mjx-container [size="sm"] {
+  font-size: 85%;
+}
+
+mjx-container [size="lg"] {
+  font-size: 120%;
+}
+
+mjx-container [size="Lg"] {
+  font-size: 144%;
+}
+
+mjx-container [size="LG"] {
+  font-size: 173%;
+}
+
+mjx-container [size="hg"] {
+  font-size: 207%;
+}
+
+mjx-container [size="HG"] {
+  font-size: 249%;
+}
+
+mjx-container [width="full"] {
+  width: 100%;
+}
+
+mjx-box {
+  display: inline-block;
+}
+
+mjx-block {
+  display: block;
+}
+
+mjx-itable {
+  display: inline-table;
+}
+
+mjx-row {
+  display: table-row;
+}
+
+mjx-row > mjx-cell, mjx-row > mjx-base, mjx-row > mjx-under, mjx-row > mjx-over, mjx-row > mjx-den {
+  display: table-cell;
+}
+
+mjx-container [inline-breaks] {
+  display: inline;
+}
+
+mjx-container .mjx-selected {
+  outline: 2px solid black;
+}
+
+@media (prefers-color-scheme: dark) {
+  mjx-container .mjx-selected {
+    outline: 2px solid #C8C8C8;
+  }
+}
+
+mjx-mtext {
+  display: inline-block;
+}
+
+mjx-mstyle {
+  display: inline-block;
+}
+
+mjx-merror {
+  display: inline-block;
+  color: red;
+  background-color: yellow;
+}
+
+mjx-mphantom {
+  visibility: hidden;
+}
+
+mjx-container[has-speech="true"] {
+  position: relative;
+  cursor: default;
+}
+
+mjx-speech {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  right: 0;
+}
+
+mjx-speech:focus {
+  outline: none;
+}
+
+mjx-container a[data-mjx-href] {
+  color: LinkText;
+  cursor: pointer;
+}
+
+mjx-container a[data-mjx-href].mjx-visited {
+  color: VisitedText;
+}
+
+mjx-container > mjx-help {
+  display: none;
+  position: absolute;
+  top: -.3em;
+  right: -.5em;
+  width: .6em;
+  height: .6em;
+  cursor: pointer;
+}
+
+mjx-container[display="true"] > mjx-help {
+  position: sticky;
+  inset: -100% 0 100% 0;
+  margin: -.3em -.5em 0 -.1em;
+  right: 0;
+  top: initial;
+}
+
+mjx-help > svg {
+  stroke: black;
+  width: 100%;
+  height: 100%;
+}
+
+mjx-help > svg > circle {
+  stroke-width: 1.5px;
+  cx: 9px;
+  cy: 9px;
+  r: 9px;
+  fill: white;
+}
+
+mjx-help > svg > circle:nth-child(2) {
+  fill: var(--mjx-bg1-color);
+  r: 7px;
+}
+
+mjx-help > svg > line {
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+}
+
+mjx-help:hover > svg > circle:nth-child(2) {
+  fill: white;
+}
+
+mjx-container.mjx-explorer-active > mjx-help {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (prefers-color-scheme: dark) /* explorer */ {
+  mjx-help > svg {
+    stroke: #E0E0E0;
+  }
+  mjx-help > svg > circle {
+    fill: #404040;
+  }
+  mjx-help > svg > circle:nth-child(2) {
+    fill: rgba(132, 132, 255, .3);
+  }
+  mjx-help:hover > svg > circle:nth-child(2) {
+    stroke: #AAAAAA;
+      fill: #404040;
+  }
+}
+
+mjx-math {
+  display: inline-block;
+  text-align: left;
+  line-height: 0;
+  text-indent: 0;
+  font-style: normal;
+  font-weight: normal;
+  font-size: 100%;
+  font-size-adjust: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  word-spacing: normal;
+  direction: ltr;
+  padding: 1px 0;
+}
+
+mjx-container[jax="CHTML"][display="true"] mjx-math {
+  padding: 0;
+}
+
+mjx-math[breakable] {
+  display: inline;
+}
+
+mjx-container[jax="CHTML"] mjx-break {
+  white-space: normal;
+  line-height: 0;
+  clip-path: rect(0 0 0 0);
+  font-family: MJX-BRK !important;
+}
+
+mjx-break[size="0"] {
+  letter-spacing: -0.999em;
+}
+
+mjx-break[size="1"] {
+  letter-spacing: -0.889em;
+}
+
+mjx-break[size="2"] {
+  letter-spacing: -0.833em;
+}
+
+mjx-break[size="3"] {
+  letter-spacing: -0.778em;
+}
+
+mjx-break[size="4"] {
+  letter-spacing: -0.722em;
+}
+
+mjx-break[size="5"] {
+  letter-spacing: -0.667em;
+}
+
+mjx-mi {
+  display: inline-block;
+  text-align: left;
+}
+
+mjx-c {
+  display: inline-block;
+  width: 0;
+  text-align: right;
+}
+
+mjx-utext {
+  display: inline-block;
+  padding: .75em 0 .2em 0;
+}
+
+mjx-mo {
+  display: inline-block;
+  text-align: left;
+}
+
+mjx-stretchy-h > mjx-beg, mjx-stretchy-h > mjx-ext, mjx-stretchy-h > mjx-end, mjx-stretchy-h > mjx-mid {
+  display: inline-block;
+  width: 0;
+  text-align: right;
+}
+
+mjx-stretchy-h > mjx-ext {
+  clip-path: padding-box polygon(0 -1em, 100% -1em, 100% calc(100% + 1em), 0 calc(100% + 1em));
+  width: 100%;
+  border: 0px solid transparent;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+mjx-stretchy-v > mjx-beg, mjx-stretchy-v > mjx-ext, mjx-stretchy-v > mjx-end, mjx-stretchy-v > mjx-mid {
+  display: block;
+  height: 0;
+  margin: 0 auto;
+}
+
+mjx-stretchy-v > mjx-ext > mjx-spacer {
+  display: block;
+}
+
+mjx-stretchy-v > mjx-ext {
+  clip-path: padding-box polygon(-1em 0, calc(100% + 1em) 0, calc(100% + 1em) 100%, -1em 100%);
+  height: 100%;
+  border: 0.1px solid transparent;
+  box-sizing: border-box;
+  white-space: pre;
+}
+
+mjx-mark {
+  display: inline-block;
+  height: 0;
+}
+
+mjx-mn {
+  display: inline-block;
+  text-align: left;
+}
+
+mjx-container[jax="CHTML"] > mjx-math.NCM-N[breakable] > * {
+  font-family: MJX-NCM-ZERO, MJX-NCM-N;
+}
+
+.NCM-N {
+  font-family: MJX-NCM-ZERO, MJX-NCM-N;
+}
+
+.NCM-B {
+  font-family: MJX-NCM-ZERO, MJX-NCM-B;
+}
+
+.NCM-I {
+  font-family: MJX-NCM-ZERO, MJX-NCM-I;
+}
+
+.NCM-BI {
+  font-family: MJX-NCM-ZERO, MJX-NCM-BI;
+}
+
+.NCM-DS {
+  font-family: MJX-NCM-ZERO, MJX-NCM-DS;
+}
+
+.NCM-F {
+  font-family: MJX-NCM-ZERO, MJX-NCM-F;
+}
+
+.NCM-FB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-FB;
+}
+
+.NCM-SS {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SS;
+}
+
+.NCM-SSB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SSB;
+}
+
+.NCM-SSI {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SSI;
+}
+
+.NCM-SSBI {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SSBI;
+}
+
+.NCM-M {
+  font-family: MJX-NCM-ZERO, MJX-NCM-M;
+}
+
+.NCM-SO {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SO;
+}
+
+.NCM-LO {
+  font-family: MJX-NCM-ZERO, MJX-NCM-LO;
+}
+
+.NCM-S3 {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S3;
+}
+
+.NCM-S4 {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S4;
+}
+
+.NCM-S5 {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S5;
+}
+
+.NCM-S6 {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S6;
+}
+
+.NCM-S7 {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S7;
+}
+
+.NCM-MI {
+  font-family: MJX-NCM-ZERO, MJX-NCM-MI;
+}
+
+.NCM-C {
+  font-family: MJX-NCM-ZERO, MJX-NCM-C;
+}
+
+.NCM-CB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-CB;
+}
+
+.NCM-OS {
+  font-family: MJX-NCM-ZERO, MJX-NCM-OS;
+}
+
+.NCM-OB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-OB;
+}
+
+.NCM-V {
+  font-family: MJX-NCM-ZERO, MJX-NCM-V;
+}
+
+.NCM-LT {
+  font-family: MJX-NCM-ZERO, MJX-NCM-LT;
+}
+
+.NCM-RB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-RB;
+}
+
+.NCM-EM {
+  font-family: MJX-NCM-ZERO, MJX-NCM-EM;
+}
+
+.NCM-B-a {
+  font-family: MJX-NCM-ZERO, MJX-NCM-B-a;
+}
+
+.NCM-U {
+  font-family: MJX-NCM-ZERO, MJX-NCM-U;
+}
+
+.NCM-U-a {
+  font-family: MJX-NCM-ZERO, MJX-NCM-U-a;
+}
+
+.NCM-S {
+  font-family: MJX-NCM-ZERO, MJX-NCM-S;
+}
+
+.NCM-SB {
+  font-family: MJX-NCM-ZERO, MJX-NCM-SB;
+}
+
+@font-face /* MJX-NCM-ZERO */ {
+  font-family: MJX-NCM-ZERO;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-zero.woff2") format("woff2");
+}
+
+@font-face /* MJX-BRK */ {
+  font-family: MJX-BRK;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-brk.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-N */ {
+  font-family: MJX-NCM-N;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-n.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-B */ {
+  font-family: MJX-NCM-B;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-b.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-I */ {
+  font-family: MJX-NCM-I;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-i.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-BI */ {
+  font-family: MJX-NCM-BI;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-bi.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-DS */ {
+  font-family: MJX-NCM-DS;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ds.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-F */ {
+  font-family: MJX-NCM-F;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-f.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-FB */ {
+  font-family: MJX-NCM-FB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-fb.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SS */ {
+  font-family: MJX-NCM-SS;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ss.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SSB */ {
+  font-family: MJX-NCM-SSB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ssb.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SSI */ {
+  font-family: MJX-NCM-SSI;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ssi.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SSBI */ {
+  font-family: MJX-NCM-SSBI;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ssbi.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-M */ {
+  font-family: MJX-NCM-M;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-m.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SO */ {
+  font-family: MJX-NCM-SO;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-so.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-LO */ {
+  font-family: MJX-NCM-LO;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-lo.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S3 */ {
+  font-family: MJX-NCM-S3;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s3.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S4 */ {
+  font-family: MJX-NCM-S4;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s4.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S5 */ {
+  font-family: MJX-NCM-S5;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s5.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S6 */ {
+  font-family: MJX-NCM-S6;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s6.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S7 */ {
+  font-family: MJX-NCM-S7;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s7.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-MI */ {
+  font-family: MJX-NCM-MI;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-mi.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-C */ {
+  font-family: MJX-NCM-C;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-c.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-CB */ {
+  font-family: MJX-NCM-CB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-cb.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-OS */ {
+  font-family: MJX-NCM-OS;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-os.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-OB */ {
+  font-family: MJX-NCM-OB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-ob.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-V */ {
+  font-family: MJX-NCM-V;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-v.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-LT */ {
+  font-family: MJX-NCM-LT;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-lt.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-RB */ {
+  font-family: MJX-NCM-RB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-rb.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-EM */ {
+  font-family: MJX-NCM-EM;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-em.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-B-a */ {
+  font-family: MJX-NCM-B-a;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-b-a.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-U */ {
+  font-family: MJX-NCM-U;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-u.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-U-a */ {
+  font-family: MJX-NCM-U-a;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-u-a.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-S */ {
+  font-family: MJX-NCM-S;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-s.woff2") format("woff2");
+}
+
+@font-face /* MJX-NCM-SB */ {
+  font-family: MJX-NCM-SB;
+  src: url("https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.1.3/chtml/woff2/mjx-ncm-sb.woff2") format("woff2");
+}
+
+mjx-c.mjx-c1D6FC {
+  padding: 0.442em 0.64em 0.011em 0;
+}
+
+mjx-c.mjx-c3D {
+  padding: 0.367em 0.778em 0 0;
+}
+
+mjx-c.mjx-c30 {
+  padding: 0.666em 0.5em 0.022em 0;
+}
+
+mjx-c.mjx-c2E {
+  padding: 0.106em 0.278em 0 0;
+}
+
+mjx-c.mjx-c35 {
+  padding: 0.666em 0.5em 0.022em 0;
+}
+</style><style data-make-styles-bucket="d" data-priority="0"></style><style id="fui-FluentProviderr0"></style><style>.lottie-animation-container{width:var(--lottie-animation-container-width);height:var(--lottie-animation-container-height);background-color:var(--lottie-animation-container-background-color);overflow:hidden;margin:var(--lottie-animation-margin)}.lottie-animation-container svg{transform:scale(var(--lottie-animation-scale))}</style><style>.lottie-animation-container{width:var(--lottie-animation-container-width);height:var(--lottie-animation-container-height);background-color:var(--lottie-animation-container-background-color);overflow:hidden;margin:var(--lottie-animation-margin)}.lottie-animation-container svg{transform:scale(var(--lottie-animation-scale))}</style></head>
+
+<body class="fullcontent quarto-light" data-tabster="{&quot;root&quot;:{}}">
+
+<i tabindex="0" role="none" data-tabster-dummy="" aria-hidden="true" style="position: fixed; height: 1px; width: 1px; opacity: 0.001; z-index: -1; content-visibility: hidden; top: 0px; left: 0px;"></i><div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Best Hikes in America</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">1. Introduction<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#introduction" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h2>
+<p>I love hiking, especially in National Parks, but what makes hikers rate a trail higher? Where are the best trails in America? Does one national park rise above the rest, and what park stands out after accounting for trail features?</p>
+<p>To answer these questions, we got the average hiker rating for over 3000 National Park trails from 58 different national parks, and reported whether there was a waterfall, whether wildlife was sighted and if the hike had views. It was also logged what type of route the trail followed.</p>
+<p>We found that a waterfall has the biggest effect among the predictors and that Fort Pickens National Park, with it’s beautiful gulf beaches and historic sites, has the best adjusted estimated hiker rating. We also found that the relationship between views and ratings varied by route type. Waterfall, wildlife and views on out and back hikes are generally associated with increased estimated ratings.</p>
+</section>
+<section id="model-specification-interaction-analysis" class="level2">
+<h2 class="anchored" data-anchor-id="model-specification-interaction-analysis">2. Model Specification &amp; Interaction Analysis<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#model-specification-interaction-analysis" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="http://localhost:3287/#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(httr2)</span>
+<span id="cb1-2"><a href="http://localhost:3287/#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-3"><a href="http://localhost:3287/#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-4"><a href="http://localhost:3287/#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(emmeans)</span>
+<span id="cb1-5"><a href="http://localhost:3287/#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(jsonlite)</span>
+<span id="cb1-6"><a href="http://localhost:3287/#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(units)</span>
+<span id="cb1-7"><a href="http://localhost:3287/#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="http://localhost:3287/#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the Data and Check for NAs</span></span>
+<span id="cb1-9"><a href="http://localhost:3287/#cb1-9" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> <span class="fu">fromJSON</span>(<span class="st">"all_trails.json"</span>)</span>
+<span id="cb1-10"><a href="http://localhost:3287/#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(all_trails))</span>
+<span id="cb1-11"><a href="http://localhost:3287/#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="http://localhost:3287/#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert the units to American units</span></span>
+<span id="cb1-13"><a href="http://localhost:3287/#cb1-13" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> all_trails <span class="sc">%&gt;%</span></span>
+<span id="cb1-14"><a href="http://localhost:3287/#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">length_miles =</span> length_meters <span class="sc">/</span> <span class="fl">1609.344</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb1-15"><a href="http://localhost:3287/#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">elevation_gain_feet =</span> elevation_gain_meters <span class="sc">*</span> <span class="fl">3.28084</span>)</span>
+<span id="cb1-16"><a href="http://localhost:3287/#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="http://localhost:3287/#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert chr variables to fct</span></span>
+<span id="cb1-18"><a href="http://localhost:3287/#cb1-18" aria-hidden="true" tabindex="-1"></a>all_trails <span class="ot">&lt;-</span> all_trails <span class="sc">%&gt;%</span></span>
+<span id="cb1-19"><a href="http://localhost:3287/#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb1-20"><a href="http://localhost:3287/#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">park_name =</span> <span class="fu">factor</span>(park_name),</span>
+<span id="cb1-21"><a href="http://localhost:3287/#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">route_type =</span> <span class="fu">factor</span>(route_type),</span>
+<span id="cb1-22"><a href="http://localhost:3287/#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_views =</span> <span class="fu">factor</span>(has_views),</span>
+<span id="cb1-23"><a href="http://localhost:3287/#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_waterfall =</span> <span class="fu">factor</span>(has_waterfall),</span>
+<span id="cb1-24"><a href="http://localhost:3287/#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_wildlife =</span> <span class="fu">factor</span>(has_wildlife)</span>
+<span id="cb1-25"><a href="http://localhost:3287/#cb1-25" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-26"><a href="http://localhost:3287/#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="http://localhost:3287/#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="co"># Fitting a Model</span></span>
+<span id="cb1-28"><a href="http://localhost:3287/#cb1-28" aria-hidden="true" tabindex="-1"></a>trails_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(average_rating <span class="sc">~</span> park_name <span class="sc">+</span> difficulty_rating <span class="sc">+</span> route_type <span class="sc">*</span> has_views <span class="sc">+</span> has_waterfall <span class="sc">+</span> has_wildlife <span class="sc">+</span> length_miles, <span class="at">data =</span> all_trails)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may be associated with higher ratings, has wildlife for the same reason and length in miles as it may be associated with a higher value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn’t have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
+</section>
+<section id="decoding-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="decoding-the-model">3. Decoding the Model<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#decoding-the-model" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h2>
+<section id="testing-the-variable-route-type-with-has-views" class="level4">
+<h4 class="anchored" data-anchor-id="testing-the-variable-route-type-with-has-views">Testing the variable Route Type with Has Views<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#testing-the-variable-route-type-with-has-views" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h4>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="http://localhost:3287/#cb2-1" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">Anova</span>(trails_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>At an <span class="math inline"><mjx-container class="MathJax CtxtMenu_Attached_0" jax="CHTML" overflow="overflow" tabindex="0" ctxtmenu_counter="0" data-semantic-locale="en" data-semantic-domain="clearspeak" data-semantic-style="default" data-semantic-domain2style="mathspeak:default,clearspeak:default" data-semantic-collapsible="collapsible" data-semantic-expandable="expandable" data-semantic-level="Level" data-semantic-speech-none="alpha" data-semantic-speech="&lt;mark name=&quot;0&quot;/&gt; alpha" data-speech-attached="true" data-semantic-braille="⠨⠁" data-braille-attached="true" has-speech="true" style="font-size: 119.1%;"><mjx-math data-latex="\alpha" data-semantic-structure="0" class="NCM-N" aria-hidden="true"><mjx-mi data-latex="\alpha" data-semantic-type="identifier" data-semantic-role="greekletter" data-semantic-font="italic" data-semantic-annotation="clearspeak:simple;nemeth:number;depth:1" data-semantic-id="0" data-semantic-attributes="latex:\alpha" data-semantic-level-number="0" data-speech-node="true" data-semantic-speech-none="alpha" data-semantic-summary-none="identifier" data-semantic-speech="&lt;mark name=&quot;0&quot;/&gt; alpha" data-semantic-summary="&lt;mark name=&quot;0&quot;/&gt; identifier" data-semantic-braille="⠨⠁"><mjx-c class="mjx-c1D6FC">𝛼</mjx-c></mjx-mi></mjx-math><mjx-speech aria-label="alpha, math" role="img" aria-roledescription="" aria-braillelabel="⠨⠁" aria-brailleroledescription="⠀"></mjx-speech></mjx-container></span> level of .05, the interaction between route type and views is statistically significant with all other variables remaining constant(p value: 0.049). This is a general estimate for the interaction between route type and views, not an individual test for every route type. Therefore we are going to keep the variable of route type and has views.</p>
+</section>
+<section id="which-route-type-is-better-loop-or-out-and-back" class="level4">
+<h4 class="anchored" data-anchor-id="which-route-type-is-better-loop-or-out-and-back">Which route type is better: loop or out and back<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#which-route-type-is-better-loop-or-out-and-back" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h4>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="http://localhost:3287/#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">emmeans</span>(</span>
+<span id="cb3-2"><a href="http://localhost:3287/#cb3-2" aria-hidden="true" tabindex="-1"></a>  trails_model,</span>
+<span id="cb3-3"><a href="http://localhost:3287/#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">specs =</span> pairwise <span class="sc">~</span> route_type,</span>
+<span id="cb3-4"><a href="http://localhost:3287/#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">adjust =</span> <span class="st">"tukey"</span></span>
+<span id="cb3-5"><a href="http://localhost:3287/#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><span class="math inline"><mjx-container class="MathJax CtxtMenu_Attached_0" jax="CHTML" overflow="overflow" tabindex="0" ctxtmenu_counter="1" data-semantic-locale="en" data-semantic-domain="clearspeak" data-semantic-style="default" data-semantic-domain2style="mathspeak:default,clearspeak:default" data-semantic-collapsible="collapsible" data-semantic-expandable="expandable" data-semantic-level="Level" data-semantic-speech-none="alpha equals 0.05" data-semantic-speech="&lt;mark name=&quot;0&quot;/&gt; alpha &lt;mark name=&quot;1&quot;/&gt; equals &lt;mark name=&quot;2&quot;/&gt; 0.05" data-speech-attached="true" data-semantic-braille="⠨⠁⠀⠨⠅⠀⠼⠴⠨⠴⠢" data-braille-attached="true" has-speech="true" style="font-size: 119.1%;"><mjx-math data-latex="\alpha = 0.05" data-semantic-type="relseq" data-semantic-role="equality" data-semantic-annotation="depth:1" data-semantic-id="3" data-semantic-children="0,2" data-semantic-content="1" data-semantic-attributes="latex:\alpha = 0.05" data-semantic-owns="0 1 2" data-semantic-level-number="0" data-semantic-structure="(3 0 1 2)" breakable="true" class="NCM-N" data-speech-node="true" data-semantic-speech-none="alpha equals 0.05" data-semantic-summary-none="equality" data-semantic-speech="&lt;mark name=&quot;0&quot;/&gt; alpha &lt;mark name=&quot;1&quot;/&gt; equals &lt;mark name=&quot;2&quot;/&gt; 0.05" data-semantic-summary="&lt;mark name=&quot;3&quot;/&gt; equality" data-semantic-braille="⠨⠁⠀⠨⠅⠀⠼⠴⠨⠴⠢" aria-hidden="true"><mjx-mi data-latex="\alpha" data-semantic-type="identifier" data-semantic-role="greekletter" data-semantic-font="italic" data-semantic-annotation="clearspeak:simple;nemeth:number;depth:2" data-semantic-id="0" data-semantic-parent="3" data-semantic-attributes="latex:\alpha" data-semantic-level-number="1" data-speech-node="true" data-semantic-speech-none="alpha" data-semantic-summary-none="identifier" data-semantic-speech="&lt;mark name=&quot;0&quot;/&gt; alpha" data-semantic-summary="&lt;mark name=&quot;0&quot;/&gt; identifier" data-semantic-braille="⠨⠁"><mjx-c class="mjx-c1D6FC">𝛼</mjx-c></mjx-mi><mjx-break size="4"> </mjx-break><mjx-mo data-latex="=" data-semantic-type="relation" data-semantic-role="equality" data-semantic-annotation="nemeth:number;depth:2" data-semantic-id="1" data-semantic-parent="3" data-semantic-attributes="latex:=" data-semantic-operator="relseq,=" data-semantic-level-number="1" data-speech-node="true" data-semantic-speech-none="equals" data-semantic-summary-none="equals" data-semantic-speech="&lt;mark name=&quot;1&quot;/&gt; equals" data-semantic-summary="&lt;mark name=&quot;1&quot;/&gt; equals" data-semantic-braille="⠨⠅"><mjx-c class="mjx-c3D">=</mjx-c></mjx-mo><mjx-mn space="4" data-latex="0.05" data-semantic-type="number" data-semantic-role="float" data-semantic-font="normal" data-semantic-annotation="clearspeak:simple;nemeth:number;depth:2" data-semantic-id="2" data-semantic-parent="3" data-semantic-attributes="latex:0.05" data-semantic-level-number="1" data-speech-node="true" data-semantic-speech-none="0.05" data-semantic-summary-none="number" data-semantic-speech="&lt;mark name=&quot;2&quot;/&gt; 0.05" data-semantic-summary="&lt;mark name=&quot;2&quot;/&gt; number" data-semantic-braille="⠼⠴⠨⠴⠢"><mjx-c class="mjx-c30" noic="true" style="padding-top: 0.666em;">0</mjx-c><mjx-c class="mjx-c2E" noic="true" style="padding-top: 0.666em;">.</mjx-c><mjx-c class="mjx-c30" noic="true" style="padding-top: 0.666em;">0</mjx-c><mjx-c class="mjx-c35" style="padding-top: 0.666em;">5</mjx-c></mjx-mn></mjx-math><mjx-speech aria-label="alpha equals 0.05, math" role="img" aria-roledescription="" aria-braillelabel="⠨⠁⠀⠨⠅⠀⠼⠴⠨⠴⠢" aria-brailleroledescription="⠀"></mjx-speech></mjx-container></span> Loop - out and back = 0.148. P value = 0.026 Adjustment used: Tukey</p>
 <p>Hikers typically rate hikes with a loop layout 0.148 points higher than out and back layouts. This is statistically significant at the 0.05 level.</p>
-<h4>Adding the difference of waterfalls, wildlife, and views</h4>
-<pre><code class="language-r">waterfall_effect &lt;- pairs(
-  emmeans(trails_model, ~ has_waterfall),
-  reverse = TRUE
-)
-summary(waterfall_effect, infer = c(TRUE, TRUE))
-</code></pre>
-<pre><code>##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
-##  TRUE - FALSE     0.21 0.0455 3246    0.121    0.299   4.623 &lt;0.0001
-## 
-## Results are averaged over the levels of: park_name, route_type, has_views, has_wildlife 
-## Confidence level used: 0.95
-</code></pre>
-<pre><code class="language-r">wildlife_effect &lt;- pairs(
-  emmeans(trails_model, ~ has_wildlife),
-  reverse = TRUE
-)
-summary(wildlife_effect, infer = c(TRUE, TRUE))
-</code></pre>
-<pre><code>##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
-##  TRUE - FALSE    0.124 0.0364 3246   0.0524    0.195   3.401  0.0007
-## 
-## Results are averaged over the levels of: park_name, route_type, has_views, has_waterfall 
-## Confidence level used: 0.95
-</code></pre>
-<pre><code class="language-r">view_effect_by_route &lt;- pairs(
-  emmeans(trails_model, ~ has_views | route_type),
-  reverse = TRUE
-)
-summary(view_effect_by_route, infer = c(TRUE, TRUE))
-</code></pre>
-<pre><code>## route_type = loop:
-##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
-##  TRUE - FALSE   0.0113 0.0890 3246  -0.1631    0.186   0.127  0.8990
-## 
-## route_type = out and back:
-##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
-##  TRUE - FALSE   0.2286 0.0732 3246   0.0849    0.372   3.120  0.0018
-## 
-## route_type = point to point:
-##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
-##  TRUE - FALSE  -0.2131 0.2250 3246  -0.6552    0.229  -0.945  0.3447
-## 
-## Results are averaged over the levels of: park_name, has_waterfall, has_wildlife 
-## Confidence level used: 0.95
-</code></pre>
-<p>Having a waterfall increases rating by approximately 0.21 rating points holding all else constant.</p>
-<p>Wildlife sighting increases rating by approximately 0.124 rating points holding all else constant.</p>
-<p>Views increase ratings by approximately 0.0113 for loop hikes, 0.2286 for out and back hikes, and decreases ratings by approximately -0.2131 rating points holding all else constant.</p>
-<p>Of these landmarks, it appears that having a waterfall has the greatest effect holding all else constant. It is possible that out and back hikes have a slightly higher effect if they have views, but overall between waterfall, wildlife and views, waterfall is the most valuable with an approximate change of 0.21</p>
-<h2>4. Leveling the Playing Field: Adjusted Park Leaderboards</h2>
-<pre><code class="language-r">park_emm &lt;- emmeans(trails_model, ~ park_name)
-
-# Ranked table
-park_ranking &lt;- as.data.frame(
-  summary(park_emm, infer = c(TRUE, TRUE))
-) %&gt;%
-  arrange(desc(emmean)) %&gt;%
-  mutate(rank = row_number()) %&gt;%
-  select(rank, park_name, emmean, lower.CL, upper.CL)
-
-park_ranking
-</code></pre>
-<pre><code>##    rank                                  park_name   emmean lower.CL upper.CL
-## 1     1                 Fort Pickens National Park 4.812917 3.532786 6.093049
-## 2     2                 Kenai Fjords National Park 4.731342 3.452318 6.010365
-## 3     3                    Wolf Trap National Park 4.726799 2.915499 6.538098
-## 4     4                    Haleakala National Park 4.631965 4.141933 5.121996
-## 5     5                 Capitol Reef National Park 4.588350 4.294238 4.882462
-## 6     6                 Dry Tortugas National Park 4.581093 2.773538 6.388649
-## 7     7                  Great Basin National Park 4.521790 4.125762 4.917818
-## 8     8                 Grand Canyon National Park 4.521089 4.318087 4.724091
-## 9     9                Mount Rainier National Park 4.505710 4.328917 4.682503
-## 10   10                    Pinnacles National Park 4.497013 4.138467 4.855558
-## 11   11               Rocky Mountain National Park 4.457449 4.307327 4.607571
-## 12   12          Guadalupe Mountains National Park 4.455351 4.075182 4.835521
-## 13   13               North Cascades National Park 4.453758 4.039778 4.867738
-## 14   14                      Olympic National Park 4.451777 4.286822 4.616733
-## 15   15                       Acadia National Park 4.428271 4.264015 4.592527
-## 16   16                       Arches National Park 4.424319 4.148104 4.700535
-## 17   17           Theodore Roosevelt National Park 4.402216 4.014381 4.790050
-## 18   18 Black Canyon of the Gunnison National Park 4.382948 4.001719 4.764178
-## 19   19                  Grand Teton National Park 4.379301 4.183217 4.575385
-## 20   20                      Glacier National Park 4.377467 4.199860 4.555075
-## 21   21                     Badlands National Park 4.366917 3.789617 4.944216
-## 22   22              Lassen Volcanic National Park 4.364886 4.115050 4.614723
-## 23   23             Hawaii Volcanoes National Park 4.360339 4.041583 4.679095
-## 24   24     Sequoia and Kings Canyon National Park 4.344614 4.173932 4.515296
-## 25   25                         Zion National Park 4.334121 4.129516 4.538726
-## 26   26             Petrified Forest National Park 4.330667 3.854448 4.806886
-## 27   27                    Wind Cave National Park 4.328481 3.750505 4.906456
-## 28   28              Cuyahoga Valley National Park 4.321368 4.052197 4.590540
-## 29   29             Great Sand Dunes National Park 4.319437 3.829074 4.809800
-## 30   30                   Mesa Verde National Park 4.318066 3.869412 4.766719
-## 31   31                  Canyonlands National Park 4.306417 4.079756 4.533077
-## 32   32                 Gateway Arch National Park 4.305555 3.019126 5.591983
-## 33   33                  Crater Lake National Park 4.295707 3.899966 4.691448
-## 34   34                 Bryce Canyon National Park 4.278513 3.941123 4.615904
-## 35   35                       Katmai National Park 4.247130 2.967912 5.526348
-## 36   36              Channel Islands National Park 4.213203 3.817094 4.609311
-## 37   37        Great Smoky Mountains National Park 4.211414 4.080485 4.342343
-## 38   38             Carlsbad Caverns National Park 4.190319 3.544728 4.835910
-## 39   39                      Saguaro National Park 4.187123 3.938724 4.435521
-## 40   40                   Shenandoah National Park 4.185832 4.032767 4.338897
-## 41   41                       Denali National Park 4.182814 3.768968 4.596659
-## 42   42                Indiana Dunes National Park 4.151768 3.691840 4.611696
-## 43   43                     Yosemite National Park 4.138850 3.996882 4.280819
-## 44   44              Clayton Co International Park 4.136837 2.329516 5.944157
-## 45   45                     Congaree National Park 4.130954 3.485960 4.775948
-## 46   46                      Redwood National Park 4.125979 3.730828 4.521130
-## 47   47                  Yellowstone National Park 4.091124 3.945170 4.237078
-## 48   48                  Hot Springs National Park 4.088214 3.628807 4.547621
-## 49   49                    Voyageurs National Park 4.053307 3.363185 4.743428
-## 50   50                 Mammoth Cave National Park 4.052177 3.699675 4.404679
-## 51   51                     Big Bend National Park 4.005711 3.771589 4.239834
-## 52   52                  Glacier Bay National Park 4.003847 3.190952 4.816743
-## 53   53                  Joshua Tree National Park 4.002500 3.807193 4.197808
-## 54   54                 Death Valley National Park 3.903846 3.682686 4.125007
-## 55   55                     Biscayne National Park 3.883872 2.975375 4.792370
-## 56   56                   Everglades National Park 3.656807 3.277227 4.036386
-## 57   57                    Fort Hunt National Park 3.610226 2.561029 4.659424
-## 58   58                  Isle Royale National Park 2.489027 1.582717 3.395336
-</code></pre>
-<p>So after adjusting for all other factors as to compare all National Parks on equal footing, we find that Fort Pickens National Park is the gold standard of National Park trail experience.</p>
-<h2>5. Auditing the Machinery (Assumption Testing)</h2>
+</section>
+<section id="adding-the-difference-of-waterfalls-wildlife-and-views" class="level4">
+<h4 class="anchored" data-anchor-id="adding-the-difference-of-waterfalls-wildlife-and-views">Adding the difference of waterfalls, wildlife, and views<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#adding-the-difference-of-waterfalls-wildlife-and-views" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h4>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="http://localhost:3287/#cb4-1" aria-hidden="true" tabindex="-1"></a>waterfall_effect <span class="ot">&lt;-</span> <span class="fu">pairs</span>(</span>
+<span id="cb4-2"><a href="http://localhost:3287/#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">emmeans</span>(trails_model, <span class="sc">~</span> has_waterfall),</span>
+<span id="cb4-3"><a href="http://localhost:3287/#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">reverse =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-4"><a href="http://localhost:3287/#cb4-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-5"><a href="http://localhost:3287/#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(waterfall_effect, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb4-6"><a href="http://localhost:3287/#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="http://localhost:3287/#cb4-7" aria-hidden="true" tabindex="-1"></a>wildlife_effect <span class="ot">&lt;-</span> <span class="fu">pairs</span>(</span>
+<span id="cb4-8"><a href="http://localhost:3287/#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">emmeans</span>(trails_model, <span class="sc">~</span> has_wildlife),</span>
+<span id="cb4-9"><a href="http://localhost:3287/#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">reverse =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-10"><a href="http://localhost:3287/#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-11"><a href="http://localhost:3287/#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(wildlife_effect, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb4-12"><a href="http://localhost:3287/#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="http://localhost:3287/#cb4-13" aria-hidden="true" tabindex="-1"></a>view_effect_by_route <span class="ot">&lt;-</span> <span class="fu">pairs</span>(</span>
+<span id="cb4-14"><a href="http://localhost:3287/#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">emmeans</span>(trails_model, <span class="sc">~</span> has_views <span class="sc">|</span> route_type),</span>
+<span id="cb4-15"><a href="http://localhost:3287/#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">reverse =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-16"><a href="http://localhost:3287/#cb4-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-17"><a href="http://localhost:3287/#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(view_effect_by_route, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="http://localhost:3287/#cb5-1" aria-hidden="true" tabindex="-1"></a>waterfall_plot <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb5-2"><a href="http://localhost:3287/#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(waterfall_effect, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb5-3"><a href="http://localhost:3287/#cb5-3" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-4"><a href="http://localhost:3287/#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">label =</span> <span class="st">"Waterfall"</span>, estimate, lower.CL, upper.CL)</span>
+<span id="cb5-5"><a href="http://localhost:3287/#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="http://localhost:3287/#cb5-6" aria-hidden="true" tabindex="-1"></a>wildlife_plot <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb5-7"><a href="http://localhost:3287/#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(wildlife_effect, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb5-8"><a href="http://localhost:3287/#cb5-8" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-9"><a href="http://localhost:3287/#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">label =</span> <span class="st">"Wildlife"</span>, estimate, lower.CL, upper.CL)</span>
+<span id="cb5-10"><a href="http://localhost:3287/#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="http://localhost:3287/#cb5-11" aria-hidden="true" tabindex="-1"></a>views_plot <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb5-12"><a href="http://localhost:3287/#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(view_effect_by_route, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb5-13"><a href="http://localhost:3287/#cb5-13" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-14"><a href="http://localhost:3287/#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb5-15"><a href="http://localhost:3287/#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">label =</span> <span class="fu">paste</span>(<span class="st">"Views —"</span>, route_type),</span>
+<span id="cb5-16"><a href="http://localhost:3287/#cb5-16" aria-hidden="true" tabindex="-1"></a>    estimate,</span>
+<span id="cb5-17"><a href="http://localhost:3287/#cb5-17" aria-hidden="true" tabindex="-1"></a>    lower.CL,</span>
+<span id="cb5-18"><a href="http://localhost:3287/#cb5-18" aria-hidden="true" tabindex="-1"></a>    upper.CL</span>
+<span id="cb5-19"><a href="http://localhost:3287/#cb5-19" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-20"><a href="http://localhost:3287/#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="http://localhost:3287/#cb5-21" aria-hidden="true" tabindex="-1"></a>feature_effects <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(waterfall_plot, wildlife_plot, views_plot)</span>
+<span id="cb5-22"><a href="http://localhost:3287/#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="http://localhost:3287/#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(feature_effects, <span class="fu">aes</span>(<span class="at">x =</span> estimate, <span class="at">y =</span> forcats<span class="sc">::</span><span class="fu">fct_reorder</span>(label, estimate))) <span class="sc">+</span></span>
+<span id="cb5-24"><a href="http://localhost:3287/#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray55"</span>) <span class="sc">+</span></span>
+<span id="cb5-25"><a href="http://localhost:3287/#cb5-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(</span>
+<span id="cb5-26"><a href="http://localhost:3287/#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> lower.CL, <span class="at">xend =</span> upper.CL, <span class="at">yend =</span> label),</span>
+<span id="cb5-27"><a href="http://localhost:3287/#cb5-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"#174A7E"</span>,</span>
+<span id="cb5-28"><a href="http://localhost:3287/#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">linewidth =</span> <span class="dv">1</span></span>
+<span id="cb5-29"><a href="http://localhost:3287/#cb5-29" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb5-30"><a href="http://localhost:3287/#cb5-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>, <span class="at">color =</span> <span class="st">"#C99A2E"</span>) <span class="sc">+</span></span>
+<span id="cb5-31"><a href="http://localhost:3287/#cb5-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb5-32"><a href="http://localhost:3287/#cb5-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"How trail features relate to ratings"</span>,</span>
+<span id="cb5-33"><a href="http://localhost:3287/#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">"Estimated rating difference when the feature is present; lines show 95% confidence intervals"</span>,</span>
+<span id="cb5-34"><a href="http://localhost:3287/#cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Difference in average rating"</span>,</span>
+<span id="cb5-35"><a href="http://localhost:3287/#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="cn">NULL</span></span>
+<span id="cb5-36"><a href="http://localhost:3287/#cb5-36" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb5-37"><a href="http://localhost:3287/#cb5-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">13</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="./best-hikes_files/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Having a waterfall is associated with an average increase rating by approximately 0.21 rating points holding all else constant, while wildlife sighting is associate with an average increased rating by approximately 0.124 rating points holding all else constant.</p>
+<p>Views are associate with an average increased rating of approximately 0.0113 for loop hikes, 0.2286 for out and back hikes, and decreases ratings by approximately -0.2131 rating points holding all else constant.</p>
+<p>We can be 95% confident that their true mean rating falls between these values: If there is a waterfall: 0.121 and 0.299 If there is wildlife sightings: 0.0524 and 0.195 Has views for loop route: -0.1631 and 0.186 Has views for out and back: 0.0849 and 0.372 Has views for point to point: -0.6552 and 0.229</p>
+<p>Of these landmarks, it appears that having a waterfall has the greatest effect holding all else constant. It is possible that out and back hikes have a slightly higher effect if they have views, but overall between waterfall, wildlife and views, waterfall was associated with higher estimated ratings of 0.21. Because the confidence intervals overlap, we cannot establish that the effects are statistically larger than the other factors, but we can be confident that hikes that have waterfalls, wildlife or views on an out and back format are generally associated with higher average ratings from hikers.</p>
+</section>
+</section>
+<section id="leveling-the-playing-field-adjusted-park-leaderboards" class="level2">
+<h2 class="anchored" data-anchor-id="leveling-the-playing-field-adjusted-park-leaderboards">4. Leveling the Playing Field: Adjusted Park Leaderboards<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#leveling-the-playing-field-adjusted-park-leaderboards" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h2>
+<p>Next we adjusted for the trail features in our model to compare park ratings on a similar statistical footing. To avoid ranking parks with very few trails, the leaderboard includes only parks with at least 10 trails in the model.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="http://localhost:3287/#cb6-1" aria-hidden="true" tabindex="-1"></a>park_emm <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trails_model, <span class="sc">~</span> park_name)</span>
+<span id="cb6-2"><a href="http://localhost:3287/#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="http://localhost:3287/#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Ranked table</span></span>
+<span id="cb6-4"><a href="http://localhost:3287/#cb6-4" aria-hidden="true" tabindex="-1"></a>park_ranking <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb6-5"><a href="http://localhost:3287/#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(park_emm, <span class="at">infer =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb6-6"><a href="http://localhost:3287/#cb6-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-7"><a href="http://localhost:3287/#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
+<span id="cb6-8"><a href="http://localhost:3287/#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>(<span class="fu">model.frame</span>(trails_model)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-9"><a href="http://localhost:3287/#cb6-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">count</span>(park_name, <span class="at">name =</span> <span class="st">"n_trails"</span>),</span>
+<span id="cb6-10"><a href="http://localhost:3287/#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"park_name"</span></span>
+<span id="cb6-11"><a href="http://localhost:3287/#cb6-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb6-12"><a href="http://localhost:3287/#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_trails <span class="sc">&gt;=</span> <span class="dv">10</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-13"><a href="http://localhost:3287/#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(emmean)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-14"><a href="http://localhost:3287/#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">rank =</span> <span class="fu">row_number</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb6-15"><a href="http://localhost:3287/#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(rank, park_name, n_trails, emmean, lower.CL, upper.CL)</span>
+<span id="cb6-16"><a href="http://localhost:3287/#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="http://localhost:3287/#cb6-17" aria-hidden="true" tabindex="-1"></a>park_top10 <span class="ot">&lt;-</span> park_ranking <span class="sc">%&gt;%</span></span>
+<span id="cb6-18"><a href="http://localhost:3287/#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-19"><a href="http://localhost:3287/#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">park_label =</span> forcats<span class="sc">::</span><span class="fu">fct_reorder</span>(<span class="fu">as.character</span>(park_name), emmean))</span>
+<span id="cb6-20"><a href="http://localhost:3287/#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="http://localhost:3287/#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(park_top10, <span class="fu">aes</span>(<span class="at">y =</span> park_label)) <span class="sc">+</span></span>
+<span id="cb6-22"><a href="http://localhost:3287/#cb6-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(</span>
+<span id="cb6-23"><a href="http://localhost:3287/#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> lower.CL, <span class="at">xend =</span> upper.CL, <span class="at">yend =</span> park_label),</span>
+<span id="cb6-24"><a href="http://localhost:3287/#cb6-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"#174A7E"</span>,</span>
+<span id="cb6-25"><a href="http://localhost:3287/#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">linewidth =</span> <span class="dv">1</span></span>
+<span id="cb6-26"><a href="http://localhost:3287/#cb6-26" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb6-27"><a href="http://localhost:3287/#cb6-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">x =</span> emmean), <span class="at">color =</span> <span class="st">"#C99A2E"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb6-28"><a href="http://localhost:3287/#cb6-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(</span>
+<span id="cb6-29"><a href="http://localhost:3287/#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">x =</span> upper.CL, <span class="at">label =</span> <span class="fu">paste0</span>(<span class="st">"n = "</span>, n_trails)),</span>
+<span id="cb6-30"><a href="http://localhost:3287/#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">hjust =</span> <span class="sc">-</span><span class="fl">0.15</span>,</span>
+<span id="cb6-31"><a href="http://localhost:3287/#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="dv">3</span></span>
+<span id="cb6-32"><a href="http://localhost:3287/#cb6-32" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb6-33"><a href="http://localhost:3287/#cb6-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fu">c</span>(<span class="fl">0.02</span>, <span class="fl">0.2</span>))) <span class="sc">+</span></span>
+<span id="cb6-34"><a href="http://localhost:3287/#cb6-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb6-35"><a href="http://localhost:3287/#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Top 10 adjusted ratings among parks with at least 10 trails"</span>,</span>
+<span id="cb6-36"><a href="http://localhost:3287/#cb6-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">"Points are adjusted averages; lines show 95% confidence intervals; n is the number of trails"</span>,</span>
+<span id="cb6-37"><a href="http://localhost:3287/#cb6-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Adjusted average rating"</span>,</span>
+<span id="cb6-38"><a href="http://localhost:3287/#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="cn">NULL</span></span>
+<span id="cb6-39"><a href="http://localhost:3287/#cb6-39" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb6-40"><a href="http://localhost:3287/#cb6-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">13</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="./best-hikes_files/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="http://localhost:3287/#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="do">## Full rankings</span></span>
+<span id="cb7-2"><a href="http://localhost:3287/#cb7-2" aria-hidden="true" tabindex="-1"></a>park_table_html <span class="ot">&lt;-</span> park_ranking <span class="sc">%&gt;%</span></span>
+<span id="cb7-3"><a href="http://localhost:3287/#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(emmean, lower.CL, upper.CL), <span class="sc">~</span> <span class="fu">round</span>(.x, <span class="dv">2</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb7-4"><a href="http://localhost:3287/#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb7-5"><a href="http://localhost:3287/#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Rank =</span> rank,</span>
+<span id="cb7-6"><a href="http://localhost:3287/#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">Park =</span> park_name,</span>
+<span id="cb7-7"><a href="http://localhost:3287/#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Trail count</span><span class="st">`</span> <span class="ot">=</span> n_trails,</span>
+<span id="cb7-8"><a href="http://localhost:3287/#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Adjusted rating</span><span class="st">`</span> <span class="ot">=</span> emmean,</span>
+<span id="cb7-9"><a href="http://localhost:3287/#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">95% CI low</span><span class="st">`</span> <span class="ot">=</span> lower.CL,</span>
+<span id="cb7-10"><a href="http://localhost:3287/#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">95% CI high</span><span class="st">`</span> <span class="ot">=</span> upper.CL</span>
+<span id="cb7-11"><a href="http://localhost:3287/#cb7-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb7-12"><a href="http://localhost:3287/#cb7-12" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb7-13"><a href="http://localhost:3287/#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">format =</span> <span class="st">"html"</span>,</span>
+<span id="cb7-14"><a href="http://localhost:3287/#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">"Parks with at least 10 trails, ranked by adjusted average trail rating"</span>,</span>
+<span id="cb7-15"><a href="http://localhost:3287/#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"r"</span>, <span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>)</span>
+<span id="cb7-16"><a href="http://localhost:3287/#cb7-16" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-17"><a href="http://localhost:3287/#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="http://localhost:3287/#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">'&lt;div style="max-height: 18rem; overflow-y: auto; overflow-x: auto; border: 1px solid #d8dee8; border-radius: 8px;"&gt;</span><span class="sc">\n</span><span class="st">'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div style="max-height: 18rem; overflow-y: auto; overflow-x: auto; border: 1px solid #d8dee8; border-radius: 8px;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="http://localhost:3287/#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">as.character</span>(park_table_html), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table>
+<caption>
+Parks with at least 10 trails, ranked by adjusted average trail rating
+</caption>
+<thead>
+<tr>
+<th style="text-align:right;">
+Rank
+</th>
+<th style="text-align:left;">
+Park
+</th>
+<th style="text-align:right;">
+Trail count
+</th>
+<th style="text-align:right;">
+Adjusted rating
+</th>
+<th style="text-align:right;">
+95% CI low
+</th>
+<th style="text-align:right;">
+95% CI high
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+Haleakala National Park
+</td>
+<td style="text-align:right;">
+14
+</td>
+<td style="text-align:right;">
+4.63
+</td>
+<td style="text-align:right;">
+4.14
+</td>
+<td style="text-align:right;">
+5.12
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+Capitol Reef National Park
+</td>
+<td style="text-align:right;">
+42
+</td>
+<td style="text-align:right;">
+4.59
+</td>
+<td style="text-align:right;">
+4.29
+</td>
+<td style="text-align:right;">
+4.88
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+Great Basin National Park
+</td>
+<td style="text-align:right;">
+22
+</td>
+<td style="text-align:right;">
+4.52
+</td>
+<td style="text-align:right;">
+4.13
+</td>
+<td style="text-align:right;">
+4.92
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+Grand Canyon National Park
+</td>
+<td style="text-align:right;">
+99
+</td>
+<td style="text-align:right;">
+4.52
+</td>
+<td style="text-align:right;">
+4.32
+</td>
+<td style="text-align:right;">
+4.72
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:left;">
+Mount Rainier National Park
+</td>
+<td style="text-align:right;">
+130
+</td>
+<td style="text-align:right;">
+4.51
+</td>
+<td style="text-align:right;">
+4.33
+</td>
+<td style="text-align:right;">
+4.68
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:left;">
+Pinnacles National Park
+</td>
+<td style="text-align:right;">
+27
+</td>
+<td style="text-align:right;">
+4.50
+</td>
+<td style="text-align:right;">
+4.14
+</td>
+<td style="text-align:right;">
+4.86
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:left;">
+Rocky Mountain National Park
+</td>
+<td style="text-align:right;">
+207
+</td>
+<td style="text-align:right;">
+4.46
+</td>
+<td style="text-align:right;">
+4.31
+</td>
+<td style="text-align:right;">
+4.61
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:left;">
+Guadalupe Mountains National Park
+</td>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:right;">
+4.46
+</td>
+<td style="text-align:right;">
+4.08
+</td>
+<td style="text-align:right;">
+4.84
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:left;">
+North Cascades National Park
+</td>
+<td style="text-align:right;">
+20
+</td>
+<td style="text-align:right;">
+4.45
+</td>
+<td style="text-align:right;">
+4.04
+</td>
+<td style="text-align:right;">
+4.87
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:left;">
+Olympic National Park
+</td>
+<td style="text-align:right;">
+170
+</td>
+<td style="text-align:right;">
+4.45
+</td>
+<td style="text-align:right;">
+4.29
+</td>
+<td style="text-align:right;">
+4.62
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+11
+</td>
+<td style="text-align:left;">
+Acadia National Park
+</td>
+<td style="text-align:right;">
+179
+</td>
+<td style="text-align:right;">
+4.43
+</td>
+<td style="text-align:right;">
+4.26
+</td>
+<td style="text-align:right;">
+4.59
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+12
+</td>
+<td style="text-align:left;">
+Arches National Park
+</td>
+<td style="text-align:right;">
+48
+</td>
+<td style="text-align:right;">
+4.42
+</td>
+<td style="text-align:right;">
+4.15
+</td>
+<td style="text-align:right;">
+4.70
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+13
+</td>
+<td style="text-align:left;">
+Theodore Roosevelt National Park
+</td>
+<td style="text-align:right;">
+23
+</td>
+<td style="text-align:right;">
+4.40
+</td>
+<td style="text-align:right;">
+4.01
+</td>
+<td style="text-align:right;">
+4.79
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+14
+</td>
+<td style="text-align:left;">
+Black Canyon of the Gunnison National Park
+</td>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:right;">
+4.38
+</td>
+<td style="text-align:right;">
+4.00
+</td>
+<td style="text-align:right;">
+4.76
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+15
+</td>
+<td style="text-align:left;">
+Grand Teton National Park
+</td>
+<td style="text-align:right;">
+102
+</td>
+<td style="text-align:right;">
+4.38
+</td>
+<td style="text-align:right;">
+4.18
+</td>
+<td style="text-align:right;">
+4.58
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:left;">
+Glacier National Park
+</td>
+<td style="text-align:right;">
+132
+</td>
+<td style="text-align:right;">
+4.38
+</td>
+<td style="text-align:right;">
+4.20
+</td>
+<td style="text-align:right;">
+4.56
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+17
+</td>
+<td style="text-align:left;">
+Badlands National Park
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+4.37
+</td>
+<td style="text-align:right;">
+3.79
+</td>
+<td style="text-align:right;">
+4.94
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:left;">
+Lassen Volcanic National Park
+</td>
+<td style="text-align:right;">
+59
+</td>
+<td style="text-align:right;">
+4.36
+</td>
+<td style="text-align:right;">
+4.12
+</td>
+<td style="text-align:right;">
+4.61
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+19
+</td>
+<td style="text-align:left;">
+Hawaii Volcanoes National Park
+</td>
+<td style="text-align:right;">
+35
+</td>
+<td style="text-align:right;">
+4.36
+</td>
+<td style="text-align:right;">
+4.04
+</td>
+<td style="text-align:right;">
+4.68
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+20
+</td>
+<td style="text-align:left;">
+Sequoia and Kings Canyon National Park
+</td>
+<td style="text-align:right;">
+151
+</td>
+<td style="text-align:right;">
+4.34
+</td>
+<td style="text-align:right;">
+4.17
+</td>
+<td style="text-align:right;">
+4.52
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:left;">
+Zion National Park
+</td>
+<td style="text-align:right;">
+94
+</td>
+<td style="text-align:right;">
+4.33
+</td>
+<td style="text-align:right;">
+4.13
+</td>
+<td style="text-align:right;">
+4.54
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+22
+</td>
+<td style="text-align:left;">
+Petrified Forest National Park
+</td>
+<td style="text-align:right;">
+15
+</td>
+<td style="text-align:right;">
+4.33
+</td>
+<td style="text-align:right;">
+3.85
+</td>
+<td style="text-align:right;">
+4.81
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+23
+</td>
+<td style="text-align:left;">
+Wind Cave National Park
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+4.33
+</td>
+<td style="text-align:right;">
+3.75
+</td>
+<td style="text-align:right;">
+4.91
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:left;">
+Cuyahoga Valley National Park
+</td>
+<td style="text-align:right;">
+50
+</td>
+<td style="text-align:right;">
+4.32
+</td>
+<td style="text-align:right;">
+4.05
+</td>
+<td style="text-align:right;">
+4.59
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+25
+</td>
+<td style="text-align:left;">
+Great Sand Dunes National Park
+</td>
+<td style="text-align:right;">
+14
+</td>
+<td style="text-align:right;">
+4.32
+</td>
+<td style="text-align:right;">
+3.83
+</td>
+<td style="text-align:right;">
+4.81
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+26
+</td>
+<td style="text-align:left;">
+Mesa Verde National Park
+</td>
+<td style="text-align:right;">
+17
+</td>
+<td style="text-align:right;">
+4.32
+</td>
+<td style="text-align:right;">
+3.87
+</td>
+<td style="text-align:right;">
+4.77
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+27
+</td>
+<td style="text-align:left;">
+Canyonlands National Park
+</td>
+<td style="text-align:right;">
+77
+</td>
+<td style="text-align:right;">
+4.31
+</td>
+<td style="text-align:right;">
+4.08
+</td>
+<td style="text-align:right;">
+4.53
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+28
+</td>
+<td style="text-align:left;">
+Crater Lake National Park
+</td>
+<td style="text-align:right;">
+22
+</td>
+<td style="text-align:right;">
+4.30
+</td>
+<td style="text-align:right;">
+3.90
+</td>
+<td style="text-align:right;">
+4.69
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+29
+</td>
+<td style="text-align:left;">
+Bryce Canyon National Park
+</td>
+<td style="text-align:right;">
+31
+</td>
+<td style="text-align:right;">
+4.28
+</td>
+<td style="text-align:right;">
+3.94
+</td>
+<td style="text-align:right;">
+4.62
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+30
+</td>
+<td style="text-align:left;">
+Channel Islands National Park
+</td>
+<td style="text-align:right;">
+22
+</td>
+<td style="text-align:right;">
+4.21
+</td>
+<td style="text-align:right;">
+3.82
+</td>
+<td style="text-align:right;">
+4.61
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+31
+</td>
+<td style="text-align:left;">
+Great Smoky Mountains National Park
+</td>
+<td style="text-align:right;">
+293
+</td>
+<td style="text-align:right;">
+4.21
+</td>
+<td style="text-align:right;">
+4.08
+</td>
+<td style="text-align:right;">
+4.34
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+32
+</td>
+<td style="text-align:left;">
+Saguaro National Park
+</td>
+<td style="text-align:right;">
+60
+</td>
+<td style="text-align:right;">
+4.19
+</td>
+<td style="text-align:right;">
+3.94
+</td>
+<td style="text-align:right;">
+4.44
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+33
+</td>
+<td style="text-align:left;">
+Shenandoah National Park
+</td>
+<td style="text-align:right;">
+187
+</td>
+<td style="text-align:right;">
+4.19
+</td>
+<td style="text-align:right;">
+4.03
+</td>
+<td style="text-align:right;">
+4.34
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+34
+</td>
+<td style="text-align:left;">
+Denali National Park
+</td>
+<td style="text-align:right;">
+20
+</td>
+<td style="text-align:right;">
+4.18
+</td>
+<td style="text-align:right;">
+3.77
+</td>
+<td style="text-align:right;">
+4.60
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+35
+</td>
+<td style="text-align:left;">
+Indiana Dunes National Park
+</td>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:right;">
+4.15
+</td>
+<td style="text-align:right;">
+3.69
+</td>
+<td style="text-align:right;">
+4.61
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+36
+</td>
+<td style="text-align:left;">
+Yosemite National Park
+</td>
+<td style="text-align:right;">
+242
+</td>
+<td style="text-align:right;">
+4.14
+</td>
+<td style="text-align:right;">
+4.00
+</td>
+<td style="text-align:right;">
+4.28
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+37
+</td>
+<td style="text-align:left;">
+Redwood National Park
+</td>
+<td style="text-align:right;">
+22
+</td>
+<td style="text-align:right;">
+4.13
+</td>
+<td style="text-align:right;">
+3.73
+</td>
+<td style="text-align:right;">
+4.52
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+38
+</td>
+<td style="text-align:left;">
+Yellowstone National Park
+</td>
+<td style="text-align:right;">
+228
+</td>
+<td style="text-align:right;">
+4.09
+</td>
+<td style="text-align:right;">
+3.95
+</td>
+<td style="text-align:right;">
+4.24
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+39
+</td>
+<td style="text-align:left;">
+Hot Springs National Park
+</td>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:right;">
+4.09
+</td>
+<td style="text-align:right;">
+3.63
+</td>
+<td style="text-align:right;">
+4.55
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+40
+</td>
+<td style="text-align:left;">
+Mammoth Cave National Park
+</td>
+<td style="text-align:right;">
+28
+</td>
+<td style="text-align:right;">
+4.05
+</td>
+<td style="text-align:right;">
+3.70
+</td>
+<td style="text-align:right;">
+4.40
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+41
+</td>
+<td style="text-align:left;">
+Big Bend National Park
+</td>
+<td style="text-align:right;">
+70
+</td>
+<td style="text-align:right;">
+4.01
+</td>
+<td style="text-align:right;">
+3.77
+</td>
+<td style="text-align:right;">
+4.24
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+42
+</td>
+<td style="text-align:left;">
+Joshua Tree National Park
+</td>
+<td style="text-align:right;">
+108
+</td>
+<td style="text-align:right;">
+4.00
+</td>
+<td style="text-align:right;">
+3.81
+</td>
+<td style="text-align:right;">
+4.20
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+43
+</td>
+<td style="text-align:left;">
+Death Valley National Park
+</td>
+<td style="text-align:right;">
+79
+</td>
+<td style="text-align:right;">
+3.90
+</td>
+<td style="text-align:right;">
+3.68
+</td>
+<td style="text-align:right;">
+4.13
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+44
+</td>
+<td style="text-align:left;">
+Everglades National Park
+</td>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:right;">
+3.66
+</td>
+<td style="text-align:right;">
+3.28
+</td>
+<td style="text-align:right;">
+4.04
+</td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="http://localhost:3287/#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">'&lt;/div&gt;</span><span class="sc">\n</span><span class="st">'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Among parks with at least 10 trails, Haleakala National Park has the highest adjusted rating estimate at 4.63. The confidence intervals for the top 10 overlap, so the exact ordering among those parks is uncertain.</p>
+</section>
+<section id="auditing-the-machinery-assumption-testing" class="level2">
+<h2 class="anchored" data-anchor-id="auditing-the-machinery-assumption-testing">5. Auditing the Machinery (Assumption Testing)<a class="anchorjs-link " aria-label="Anchor" data-anchorjs-icon="" href="http://localhost:3287/#auditing-the-machinery-assumption-testing" style="font: 1em / 1 anchorjs-icons; margin-left: 0.1875em; padding-right: 0.1875em; padding-left: 0.1875em;"></a></h2>
 <p>Linearity: Linearity may not be met. There is a large gathering around 0 with an extremely large variance in a small width of observations. This makes linearity very hard to prove. Therefore we need to proceed with caution</p>
-<pre><code class="language-r">car::avPlots(
-  trails_model,
-  terms = ~ difficulty_rating + length_miles,
-  id = FALSE,
-  pch = 16,
-  cex = 0.5
-)
-</code></pre>
-<p><img src="best-hikes-avplots.png" alt="plot of chunk unnamed-chunk-6" /></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="http://localhost:3287/#cb10-1" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">avPlots</span>(</span>
+<span id="cb10-2"><a href="http://localhost:3287/#cb10-2" aria-hidden="true" tabindex="-1"></a>  trails_model,</span>
+<span id="cb10-3"><a href="http://localhost:3287/#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">terms =</span> <span class="sc">~</span> difficulty_rating <span class="sc">+</span> length_miles,</span>
+<span id="cb10-4"><a href="http://localhost:3287/#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb10-5"><a href="http://localhost:3287/#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">16</span>,</span>
+<span id="cb10-6"><a href="http://localhost:3287/#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">cex =</span> <span class="fl">0.5</span></span>
+<span id="cb10-7"><a href="http://localhost:3287/#cb10-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="./best-hikes_files/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
 <p>Independence: Independence may not be met because hikes within a park may be very similar to other hikes in the park. There may be unmeasured variables in the parks that could predict the rating well such as trees, or temperature. Therefore we proceed with caution.</p>
 <p>Normality: The graph appears to be generally normal, except for a small uptick far to the left. Normality is likely met.</p>
-<pre><code class="language-r">trails_augmented &lt;- broom::augment(trails_model)
-ggplot(trails_model, aes(x=.resid)) +
-  geom_histogram()
-</code></pre>
-<pre><code>## Warning: `fortify(&lt;lm&gt;)` was deprecated in ggplot2 4.0.0.
-## i Please use `broom::augment(&lt;lm&gt;)` instead.
-## i The deprecated feature was likely used in the ggplot2 package.
-##   Please report the issue at &lt;https://github.com/tidyverse/ggplot2/issues&gt;.
-## This warning is displayed once per session.
-## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
-## generated.
-</code></pre>
-<pre><code>## `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
-</code></pre>
-<p><img src="best-hikes-residual-histogram.png" alt="plot of chunk unnamed-chunk-7" /></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="http://localhost:3287/#cb11-1" aria-hidden="true" tabindex="-1"></a>trails_augmented <span class="ot">&lt;-</span> broom<span class="sc">::</span><span class="fu">augment</span>(trails_model)</span>
+<span id="cb11-2"><a href="http://localhost:3287/#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(trails_model, <span class="fu">aes</span>(<span class="at">x=</span>.resid)) <span class="sc">+</span></span>
+<span id="cb11-3"><a href="http://localhost:3287/#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: `fortify(&lt;lm&gt;)` was deprecated in ggplot2 4.0.0.
+ℹ Please use `broom::augment(&lt;lm&gt;)` instead.
+ℹ The deprecated feature was likely used in the ggplot2 package.
+  Please report the issue at &lt;https://github.com/tidyverse/ggplot2/issues&gt;.</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>`stat_bin()` using `bins = 30`. Pick better value `binwidth`.</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="./best-hikes_files/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
 <p>Equal Variance: There is generally very similar variance from top to bottom, however, there are some significant outliers here and many small clear linear patterns. So we will need to proceed with caution.</p>
-<pre><code class="language-r">broom::augment(trails_model)
-</code></pre>
-<pre><code>## # A tibble: 3,313 x 14
-##    average_rating park_name difficulty_rating route_type has_views has_waterfall
-##             &lt;dbl&gt; &lt;fct&gt;                 &lt;int&gt; &lt;fct&gt;      &lt;fct&gt;     &lt;fct&gt;        
-##  1            5   Kenai Fj~                 5 out and b~ TRUE      TRUE         
-##  2            4.5 Denali N~                 3 out and b~ TRUE      FALSE        
-##  3            4.5 Kenai Fj~                 1 out and b~ TRUE      FALSE        
-##  4            4.5 Denali N~                 1 loop       TRUE      FALSE        
-##  5            4.5 Denali N~                 5 out and b~ TRUE      FALSE        
-##  6            4.5 Denali N~                 5 out and b~ TRUE      FALSE        
-##  7            4   Denali N~                 3 out and b~ TRUE      FALSE        
-##  8            4   Denali N~                 3 loop       TRUE      FALSE        
-##  9            4.5 Denali N~                 1 loop       TRUE      FALSE        
-## 10            4.5 Denali N~                 5 loop       TRUE      FALSE        
-## # i 3,303 more rows
-## # i 8 more variables: has_wildlife &lt;fct&gt;, length_miles &lt;dbl&gt;, .fitted &lt;dbl&gt;,
-## #   .resid &lt;dbl&gt;, .hat &lt;dbl&gt;, .sigma &lt;dbl&gt;, .cooksd &lt;dbl&gt;, .std.resid &lt;dbl&gt;
-</code></pre>
-<pre><code class="language-r">ggplot(trails_model, aes(x=.fitted, y=.resid)) +
-  geom_point() +
-  labs(
-    title = &quot;Residuals vs Fitted Ratings&quot;,
-    x = &quot;Fitted rating&quot;,
-    y = &quot;Residual&quot;
-  )
-</code></pre>
-<p><img src="best-hikes-residuals-fitted.png" alt="plot of chunk unnamed-chunk-8" /></p>
-</main><footer class="report-footer">Analysis rendered from the current Best Hikes project file. <a href="index.html#projects">Return to portfolio</a>.</footer></body></html>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="http://localhost:3287/#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(trails_augmented, <span class="fu">aes</span>(<span class="at">x=</span>.fitted, <span class="at">y=</span>.resid)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href="http://localhost:3287/#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href="http://localhost:3287/#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb14-4"><a href="http://localhost:3287/#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Residuals vs Fitted Ratings"</span>,</span>
+<span id="cb14-5"><a href="http://localhost:3287/#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Fitted rating"</span>,</span>
+<span id="cb14-6"><a href="http://localhost:3287/#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Residual"</span></span>
+<span id="cb14-7"><a href="http://localhost:3287/#cb14-7" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="./best-hikes_files/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+
+<script>
+  window.backupDefine = window.define;
+  window.define = undefined;
+</script>
+<script type="text/javascript" src="./best-hikes_files/quarto-preview.js"></script>
+<script>
+  window.define = window.backupDefine;
+  window.backupDefine = undefined;
+</script>
+<script type="text/javascript">
+  document.addEventListener("DOMContentLoaded", function () {
+    window.QuartoPreview.init({
+      origin: "http://localhost:3287",
+      search: "?quartoPreviewReqId=1796770583512&amp;quartoPreviewThemeCategory=light",
+      inputFile: "/Users/jacob.rencher/Desktop/STAT 230/Unit 6 Project/Best Hikes.qmd",
+      isPresentation: false
+    });
+  })
+</script>
+<div><div dir="ltr" class="fui-FluentProvider fui-FluentProviderr0 ___jdtuxv0 f19n0e5 fxugw4r f1o700av fk6fouc fkhj508 figsok6 f1i3iumi"></div></div><i tabindex="0" role="none" data-tabster-dummy="" aria-hidden="true" style="position: fixed; height: 1px; width: 1px; opacity: 0.001; z-index: -1; content-visibility: hidden; top: 0px; left: 0px;"></i></body></html>
