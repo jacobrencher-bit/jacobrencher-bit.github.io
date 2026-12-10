@@ -1,103 +1,47 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
-<meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.18">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
-
-<title>Best Hikes — Jacob Rencher</title>
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="clipboard.min.js"></script>
-<script src="quarto.js" type="module"></script>
-<script src="tabsets.js" type="module"></script>
-<script src="popper.min.js"></script>
-<script src="tippy.umd.min.js"></script>
-<script src="anchor.min.js"></script>
-<link href="tippy.css" rel="stylesheet">
-<link href="quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="bootstrap.min.js"></script>
-<link href="bootstrap-icons.css" rel="stylesheet">
-<link href="bootstrap-215b371544c282197b31c8aa00ce3677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-
-
-</head>
-
-<body class="fullcontent quarto-light">
-
-<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title"><h1 class="title">Best Hikes</h1></div></header>
-<h2>1. Introduction</h2>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Executed R analysis of trail ratings, route features, park rankings, and model assumptions."><title>Best Hikes <e2><80><94> Jacob Rencher</title><style>*{box-sizing:border-box}body{margin:0;background:#fbfaf7;color:#152942;font:16px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.report-header{max-width:1040px;margin:0 auto;padding:34px 28px 10px}.report-header a,.report-footer a{color:#173b62;font-weight:700;text-decoration:none}.eyebrow{color:#9a7628;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:22px 0 8px}h1{font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-.05em;margin:8px 0 18px}main{max-width:1040px;margin:0 auto;padding:0 28px 70px}h2{font-size:clamp(26px,4vw,36px);line-height:1.2;letter-spacing:-.035em;margin:50px 0 14px;padding-bottom:10px;border-bottom:1px solid #e4dfd2}h3{font-size:23px;margin:34px 0 12px}h4{font-size:18px;margin:28px 0 10px}p{margin:12px 0 18px}pre{overflow-x:auto;background:#f1f3f5;border:1px solid #e2e5e8;border-radius:12px;padding:18px 20px;line-height:1.5;font-size:13px;color:#283747}pre code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}table{width:100%;border-collapse:collapse;margin:18px 0 28px;font-size:14px;display:block;overflow-x:auto}th,td{text-align:left;padding:8px 11px;border-bottom:1px solid #e4dfd2;white-space:nowrap}thead th{background:#f2f0e9;color:#152942}img{display:block;max-width:100%;height:auto;margin:22px auto;border-radius:10px}ul,ol{padding-left:26px}.report-footer{max-width:1040px;margin:0 auto;padding:20px 28px 40px;border-top:1px solid #e4dfd2;color:#687688;font-size:13px}@media(max-width:640px){main,.report-header{padding-left:18px;padding-right:18px}.report-header{padding-top:22px}pre{font-size:12px;padding:14px}}</style></head><body><header class="report-header"><a href="index.html#projects"><e2><86><90> Back to portfolio</a><div class="eyebrow">BYU <c2><b7> Data Analytics <c2><b7> R analysis</div><h1>Best Hikes</h1></header><main><h2>1. Introduction</h2>
 <h2>2. Model Specification &amp; Interaction Analysis</h2>
 <pre><code class="language-r">library(httr2)
 library(tidyverse)
-library(ggplot2)
+</code></pre>
+<pre><code>## -- Attaching core tidyverse packages ------------------------ tidyverse 2.0.0 --
+## v dplyr     1.2.1     v readr     2.2.0
+## v forcats   1.0.1     v stringr   1.6.0
+## v ggplot2   4.0.3     v tibble    3.3.1
+## v lubridate 1.9.5     v tidyr     1.3.2
+## v purrr     1.2.2     
+## -- Conflicts ------------------------------------------ tidyverse_conflicts() --
+## x dplyr::filter() masks stats::filter()
+## x dplyr::lag()    masks stats::lag()
+## i Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors
+</code></pre>
+<pre><code class="language-r">library(ggplot2)
 library(emmeans)
-library(jsonlite)
-library(units)
-
-# Load the Data and Check for NAs
+</code></pre>
+<pre><code>## Welcome to emmeans.
+## Caution: You lose important information if you filter this package's results.
+## See '? untidy'
+</code></pre>
+<pre><code class="language-r">library(jsonlite)
+</code></pre>
+<pre><code>## 
+## Attaching package: 'jsonlite'
+## 
+## The following object is masked from 'package:purrr':
+## 
+##     flatten
+</code></pre>
+<pre><code class="language-r">library(units)
+</code></pre>
+<pre><code>## udunits database from /Library/Frameworks/R.framework/Versions/4.6/Resources/library/units/share/udunits/udunits2.xml
+</code></pre>
+<pre><code class="language-r"># Load the Data and Check for NAs
 all_trails &lt;- fromJSON(&quot;all_trails.json&quot;)
 sum(is.na(all_trails))
-
-# Convert the units to American units
+</code></pre>
+<pre><code>## [1] 0
+</code></pre>
+<pre><code class="language-r"># Convert the units to American units
 all_trails &lt;- all_trails %&gt;%
   mutate(length_miles = length_meters / 1609.344) %&gt;%
   mutate(elevation_gain_feet = elevation_gain_meters * 3.28084)
@@ -115,10 +59,26 @@ all_trails &lt;- all_trails %&gt;%
 # Fitting a Model
 trails_model &lt;- lm(average_rating ~ park_name + difficulty_rating + route_type * has_views + has_waterfall + has_wildlife + length_miles, data = all_trails)
 </code></pre>
-<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn't have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
+<p>I included the variables park name to judge based on park and to see if that had a big effect, difficulty rating as higher difficulty hikes may have lower or higher ratings, route type because it may interact with other variables, especially if it has views, has waterfall as this may increase rating, has wildlife for the same reason and length in miles as it may increase the value of the hike at a certain distance. I excluded trail name, city name, number of reviews because they shouldn’t have any effect on the rating. I also excluded elevation gain because it is very similar to length in miles and could confound the results.</p>
 <h2>3. Decoding the Model</h2>
 <h4>Testing the variable Route Type with Has Views</h4>
 <pre><code class="language-r">car::Anova(trails_model)
+</code></pre>
+<pre><code>## Anova Table (Type II tests)
+## 
+## Response: average_rating
+##                       Sum Sq   Df F value    Pr(&gt;F)    
+## park_name             109.64   57  2.2730 2.178e-07 ***
+## difficulty_rating      11.02    1 13.0208 0.0003127 ***
+## route_type             13.93    2  8.2311 0.0002718 ***
+## has_views               3.94    1  4.6513 0.0311040 *  
+## has_waterfall          18.09    1 21.3752 3.923e-06 ***
+## has_wildlife            9.79    1 11.5641 0.0006805 ***
+## length_miles           39.49    1 46.6620 1.003e-11 ***
+## route_type:has_views    5.10    2  3.0151 0.0491788 *  
+## Residuals            2747.06 3246                      
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 </code></pre>
 <p>At an alpha level of .05, the interaction between route type and views is statistically significant with all other variables remaining constant(p value: 0.049). Therefore we are going to keep the variable of route type and has views.</p>
 <h4>Which route type is better: loop or out and back</h4>
@@ -127,6 +87,26 @@ trails_model &lt;- lm(average_rating ~ park_name + difficulty_rating + route_typ
   specs = pairwise ~ route_type,
   adjust = &quot;tukey&quot;
 )
+</code></pre>
+<pre><code>## NOTE: Results may be misleading due to involvement in interactions
+</code></pre>
+<pre><code>## $emmeans
+##  route_type     emmean     SE   df lower.CL upper.CL
+##  loop             4.21 0.0619 3246     4.09     4.33
+##  out and back     4.06 0.0577 3246     3.95     4.18
+##  point to point   4.49 0.1230 3246     4.25     4.74
+## 
+## Results are averaged over the levels of: park_name, has_views, has_waterfall, has_wildlife 
+## Confidence level used: 0.95 
+## 
+## $contrasts
+##  contrast                      estimate     SE   df t.ratio p.value
+##  loop - out and back              0.148 0.0573 3246   2.592  0.0260
+##  loop - point to point           -0.284 0.1230 3246  -2.299  0.0560
+##  out and back - point to point   -0.432 0.1210 3246  -3.587  0.0010
+## 
+## Results are averaged over the levels of: park_name, has_views, has_waterfall, has_wildlife 
+## P value adjustment: tukey method for comparing a family of 3 estimates
 </code></pre>
 <p><ce><b1> = 0.05
 Loop - out and back = 0.148.
@@ -139,18 +119,45 @@ Adjustment used: Tukey</p>
   reverse = TRUE
 )
 summary(waterfall_effect, infer = c(TRUE, TRUE))
-
-wildlife_effect &lt;- pairs(
+</code></pre>
+<pre><code>##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
+##  TRUE - FALSE     0.21 0.0455 3246    0.121    0.299   4.623 &lt;0.0001
+## 
+## Results are averaged over the levels of: park_name, route_type, has_views, has_wildlife 
+## Confidence level used: 0.95
+</code></pre>
+<pre><code class="language-r">wildlife_effect &lt;- pairs(
   emmeans(trails_model, ~ has_wildlife),
   reverse = TRUE
 )
 summary(wildlife_effect, infer = c(TRUE, TRUE))
-
-view_effect_by_route &lt;- pairs(
+</code></pre>
+<pre><code>##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
+##  TRUE - FALSE    0.124 0.0364 3246   0.0524    0.195   3.401  0.0007
+## 
+## Results are averaged over the levels of: park_name, route_type, has_views, has_waterfall 
+## Confidence level used: 0.95
+</code></pre>
+<pre><code class="language-r">view_effect_by_route &lt;- pairs(
   emmeans(trails_model, ~ has_views | route_type),
   reverse = TRUE
 )
 summary(view_effect_by_route, infer = c(TRUE, TRUE))
+</code></pre>
+<pre><code>## route_type = loop:
+##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
+##  TRUE - FALSE   0.0113 0.0890 3246  -0.1631    0.186   0.127  0.8990
+## 
+## route_type = out and back:
+##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
+##  TRUE - FALSE   0.2286 0.0732 3246   0.0849    0.372   3.120  0.0018
+## 
+## route_type = point to point:
+##  contrast     estimate     SE   df lower.CL upper.CL t.ratio p.value
+##  TRUE - FALSE  -0.2131 0.2250 3246  -0.6552    0.229  -0.945  0.3447
+## 
+## Results are averaged over the levels of: park_name, has_waterfall, has_wildlife 
+## Confidence level used: 0.95
 </code></pre>
 <p>Having a waterfall increases rating by approximately 0.21 rating points holding all else constant.</p>
 <p>Wildlife sighting increases rating by approximately 0.124 rating points holding all else constant.</p>
@@ -169,6 +176,66 @@ park_ranking &lt;- as.data.frame(
 
 park_ranking
 </code></pre>
+<pre><code>##    rank                                  park_name   emmean lower.CL upper.CL
+## 1     1                 Fort Pickens National Park 4.812917 3.532786 6.093049
+## 2     2                 Kenai Fjords National Park 4.731342 3.452318 6.010365
+## 3     3                    Wolf Trap National Park 4.726799 2.915499 6.538098
+## 4     4                    Haleakala National Park 4.631965 4.141933 5.121996
+## 5     5                 Capitol Reef National Park 4.588350 4.294238 4.882462
+## 6     6                 Dry Tortugas National Park 4.581093 2.773538 6.388649
+## 7     7                  Great Basin National Park 4.521790 4.125762 4.917818
+## 8     8                 Grand Canyon National Park 4.521089 4.318087 4.724091
+## 9     9                Mount Rainier National Park 4.505710 4.328917 4.682503
+## 10   10                    Pinnacles National Park 4.497013 4.138467 4.855558
+## 11   11               Rocky Mountain National Park 4.457449 4.307327 4.607571
+## 12   12          Guadalupe Mountains National Park 4.455351 4.075182 4.835521
+## 13   13               North Cascades National Park 4.453758 4.039778 4.867738
+## 14   14                      Olympic National Park 4.451777 4.286822 4.616733
+## 15   15                       Acadia National Park 4.428271 4.264015 4.592527
+## 16   16                       Arches National Park 4.424319 4.148104 4.700535
+## 17   17           Theodore Roosevelt National Park 4.402216 4.014381 4.790050
+## 18   18 Black Canyon of the Gunnison National Park 4.382948 4.001719 4.764178
+## 19   19                  Grand Teton National Park 4.379301 4.183217 4.575385
+## 20   20                      Glacier National Park 4.377467 4.199860 4.555075
+## 21   21                     Badlands National Park 4.366917 3.789617 4.944216
+## 22   22              Lassen Volcanic National Park 4.364886 4.115050 4.614723
+## 23   23             Hawaii Volcanoes National Park 4.360339 4.041583 4.679095
+## 24   24     Sequoia and Kings Canyon National Park 4.344614 4.173932 4.515296
+## 25   25                         Zion National Park 4.334121 4.129516 4.538726
+## 26   26             Petrified Forest National Park 4.330667 3.854448 4.806886
+## 27   27                    Wind Cave National Park 4.328481 3.750505 4.906456
+## 28   28              Cuyahoga Valley National Park 4.321368 4.052197 4.590540
+## 29   29             Great Sand Dunes National Park 4.319437 3.829074 4.809800
+## 30   30                   Mesa Verde National Park 4.318066 3.869412 4.766719
+## 31   31                  Canyonlands National Park 4.306417 4.079756 4.533077
+## 32   32                 Gateway Arch National Park 4.305555 3.019126 5.591983
+## 33   33                  Crater Lake National Park 4.295707 3.899966 4.691448
+## 34   34                 Bryce Canyon National Park 4.278513 3.941123 4.615904
+## 35   35                       Katmai National Park 4.247130 2.967912 5.526348
+## 36   36              Channel Islands National Park 4.213203 3.817094 4.609311
+## 37   37        Great Smoky Mountains National Park 4.211414 4.080485 4.342343
+## 38   38             Carlsbad Caverns National Park 4.190319 3.544728 4.835910
+## 39   39                      Saguaro National Park 4.187123 3.938724 4.435521
+## 40   40                   Shenandoah National Park 4.185832 4.032767 4.338897
+## 41   41                       Denali National Park 4.182814 3.768968 4.596659
+## 42   42                Indiana Dunes National Park 4.151768 3.691840 4.611696
+## 43   43                     Yosemite National Park 4.138850 3.996882 4.280819
+## 44   44              Clayton Co International Park 4.136837 2.329516 5.944157
+## 45   45                     Congaree National Park 4.130954 3.485960 4.775948
+## 46   46                      Redwood National Park 4.125979 3.730828 4.521130
+## 47   47                  Yellowstone National Park 4.091124 3.945170 4.237078
+## 48   48                  Hot Springs National Park 4.088214 3.628807 4.547621
+## 49   49                    Voyageurs National Park 4.053307 3.363185 4.743428
+## 50   50                 Mammoth Cave National Park 4.052177 3.699675 4.404679
+## 51   51                     Big Bend National Park 4.005711 3.771589 4.239834
+## 52   52                  Glacier Bay National Park 4.003847 3.190952 4.816743
+## 53   53                  Joshua Tree National Park 4.002500 3.807193 4.197808
+## 54   54                 Death Valley National Park 3.903846 3.682686 4.125007
+## 55   55                     Biscayne National Park 3.883872 2.975375 4.792370
+## 56   56                   Everglades National Park 3.656807 3.277227 4.036386
+## 57   57                    Fort Hunt National Park 3.610226 2.561029 4.659424
+## 58   58                  Isle Royale National Park 2.489027 1.582717 3.395336
+</code></pre>
 <p>So after adjusting for all other factors as to compare all National Parks on equal footing, we find that Fort Pickens National Park is the gold standard of National Park trail experience.</p>
 <h2>5. Auditing the Machinery (Assumption Testing)</h2>
 <p>Linearity: Linearity may not be met. There is a large gathering around 0 with an extremely large variance in a small width of observations. This makes linearity very hard to prove. Therefore we need to proceed with caution</p>
@@ -180,15 +247,45 @@ park_ranking
   cex = 0.5
 )
 </code></pre>
+<p><img src="best-hikes-avplots.png" alt="plot of chunk unnamed-chunk-6" /></p>
 <p>Independence: Independence may not be met because hikes within a park may be very similar to other hikes in the park. There may be unmeasured variables in the parks that could predict the rating well such as trees, or temperature. Therefore we proceed with caution.</p>
 <p>Normality: The graph appears to be generally normal, except for a small uptick far to the left. Normality is likely met.</p>
 <pre><code class="language-r">trails_augmented &lt;- broom::augment(trails_model)
 ggplot(trails_model, aes(x=.resid)) +
   geom_histogram()
 </code></pre>
+<pre><code>## Warning: `fortify(&lt;lm&gt;)` was deprecated in ggplot2 4.0.0.
+## i Please use `broom::augment(&lt;lm&gt;)` instead.
+## i The deprecated feature was likely used in the ggplot2 package.
+##   Please report the issue at &lt;https://github.com/tidyverse/ggplot2/issues&gt;.
+## This warning is displayed once per session.
+## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+## generated.
+</code></pre>
+<pre><code>## `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
+</code></pre>
+<p><img src="best-hikes-residual-histogram.png" alt="plot of chunk unnamed-chunk-7" /></p>
 <p>Equal Variance: There is generally very similar variance from top to bottom, however, there are some significant outliers here and many small clear linear patterns. So we will need to proceed with caution.</p>
 <pre><code class="language-r">broom::augment(trails_model)
-ggplot(trails_model, aes(x=.fitted, y=.resid)) +
+</code></pre>
+<pre><code>## # A tibble: 3,313 x 14
+##    average_rating park_name difficulty_rating route_type has_views has_waterfall
+##             &lt;dbl&gt; &lt;fct&gt;                 &lt;int&gt; &lt;fct&gt;      &lt;fct&gt;     &lt;fct&gt;        
+##  1            5   Kenai Fj~                 5 out and b~ TRUE      TRUE         
+##  2            4.5 Denali N~                 3 out and b~ TRUE      FALSE        
+##  3            4.5 Kenai Fj~                 1 out and b~ TRUE      FALSE        
+##  4            4.5 Denali N~                 1 loop       TRUE      FALSE        
+##  5            4.5 Denali N~                 5 out and b~ TRUE      FALSE        
+##  6            4.5 Denali N~                 5 out and b~ TRUE      FALSE        
+##  7            4   Denali N~                 3 out and b~ TRUE      FALSE        
+##  8            4   Denali N~                 3 loop       TRUE      FALSE        
+##  9            4.5 Denali N~                 1 loop       TRUE      FALSE        
+## 10            4.5 Denali N~                 5 loop       TRUE      FALSE        
+## # i 3,303 more rows
+## # i 8 more variables: has_wildlife &lt;fct&gt;, length_miles &lt;dbl&gt;, .fitted &lt;dbl&gt;,
+## #   .resid &lt;dbl&gt;, .hat &lt;dbl&gt;, .sigma &lt;dbl&gt;, .cooksd &lt;dbl&gt;, .std.resid &lt;dbl&gt;
+</code></pre>
+<pre><code class="language-r">ggplot(trails_model, aes(x=.fitted, y=.resid)) +
   geom_point() +
   labs(
     title = &quot;Residuals vs Fitted Ratings&quot;,
@@ -196,412 +293,5 @@ ggplot(trails_model, aes(x=.fitted, y=.resid)) +
     y = &quot;Residual&quot;
   )
 </code></pre>
-
-</main>
-<!-- /main column -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-    const isCodeAnnotation = (el) => {
-      for (const clz of el.classList) {
-        if (clz.startsWith('code-annotation-')) {                     
-          return true;
-        }
-      }
-      return false;
-    }
-    const onCopySuccess = function(e) {
-      // button target
-      const button = e.trigger;
-      // don't keep focus
-      button.blur();
-      // flash "checked"
-      button.classList.add('code-copy-button-checked');
-      var currentTitle = button.getAttribute("title");
-      button.setAttribute("title", "Copied!");
-      let tooltip;
-      if (window.bootstrap) {
-        button.setAttribute("data-bs-toggle", "tooltip");
-        button.setAttribute("data-bs-placement", "left");
-        button.setAttribute("data-bs-title", "Copied!");
-        tooltip = new bootstrap.Tooltip(button, 
-          { trigger: "manual", 
-            customClass: "code-copy-button-tooltip",
-            offset: [0, -8]});
-        tooltip.show();    
-      }
-      setTimeout(function() {
-        if (tooltip) {
-          tooltip.hide();
-          button.removeAttribute("data-bs-title");
-          button.removeAttribute("data-bs-toggle");
-          button.removeAttribute("data-bs-placement");
-        }
-        button.setAttribute("title", currentTitle);
-        button.classList.remove('code-copy-button-checked');
-      }, 1000);
-      // clear code selection
-      e.clearSelection();
-    }
-    const getTextToCopy = function(trigger) {
-      const outerScaffold = trigger.parentElement.cloneNode(true);
-      const codeEl = outerScaffold.querySelector('code');
-      for (const childEl of codeEl.children) {
-        if (isCodeAnnotation(childEl)) {
-          childEl.remove();
-        }
-      }
-      return codeEl.innerText;
-    }
-    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
-      text: getTextToCopy
-    });
-    clipboard.on('success', onCopySuccess);
-    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
-      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
-        text: getTextToCopy,
-        container: window.document.getElementById('quarto-embedded-source-code-modal')
-      });
-      clipboardModal.on('success', onCopySuccess);
-    }
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-        }
-      }
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          let top = null;
-          let height = null;
-          let parent = null;
-          if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
-            }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
-            }
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-</div> <!-- /content -->
-
-
-
-
-</body></html>
+<p><img src="best-hikes-residuals-fitted.png" alt="plot of chunk unnamed-chunk-8" /></p>
+</main><footer class="report-footer">Analysis rendered from the current Best Hikes project file. <a href="index.html#projects">Return to portfolio</a>.</footer></body></html>
